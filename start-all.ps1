@@ -1,6 +1,8 @@
-param([string]$Address = "192.168.0.105", [string]$NotesHost = "porter.local")
+param([string]$Address = "", [string]$NotesHost = "porter.local")
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $here "lan-ip.ps1")
+if (-not $Address) { $Address = Get-ZnLanAddress }
 $py = (Get-Command python).Source
 New-Item -ItemType Directory -Force "$here\server\logs","$here\dns\logs" | Out-Null
 

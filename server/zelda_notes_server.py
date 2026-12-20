@@ -350,8 +350,14 @@ APP_CONFIGS = {
 }
 
 
+APP_CONFIG_SEEN = set()
+
+
 def find_application_config(req):
     name = text(req, 2).rsplit("/", 1)[-1]
+    if name not in APP_CONFIG_SEEN:
+        APP_CONFIG_SEEN.add(name)
+        say("appconfig", "requested %s%s" % (name, "  (UNKNOWN - answered empty)" if name not in APP_CONFIGS else ""))
     v = map_value(APP_CONFIGS.get(name, {}))
     return f_bytes(1, f_bytes(1, "tenants/%s/applicationConfigs/%s" % (TENANT, name)) + f_bytes(3, v)) + f_bytes(3, v)
 
@@ -615,8 +621,14 @@ def document(path):
             f_bytes(3, timestamp(d["create"])) + f_bytes(4, timestamp(d["update"])))
 
 
+DOC_GET_SEEN = set()
+
+
 def get_document(req):
     path = doc_path(text(req, 1))
+    if path not in DOC_GET_SEEN:
+        DOC_GET_SEEN.add(path)
+        say("document", "GetDocument %s%s" % (path, "  (MISSING -> 404)" if path not in docs else ""))
     with LOCK:
         if path not in docs:
             raise Status(grpc.StatusCode.NOT_FOUND, "no document " + path)
@@ -624,6 +636,10 @@ def get_document(req):
 
 
 def bulk_get_documents(req):
+    names = [doc_path(x.decode()) for x in get_all(req, 2)]
+    miss = [n for n in names if n not in docs]
+    if miss:
+        say("document", "BulkGet missing: %s" % ", ".join(miss[:20]))
     with LOCK:
         return [(f_bytes(1, document(p)) if p in docs else f_bytes(2, n)) + f_bytes(3, timestamp())
                 for n in (x.decode() for x in get_all(req, 2)) for p in [doc_path(n)]]
@@ -690,6 +706,10 @@ def run_query(req):
 
 
 def issue_upload_uri(req):
+    try:
+        say("upload", "IssueUploadUri request: %s" % str(jval(read_map(req)))[:600])
+    except Exception:
+        pass
     return f_bytes(1, "%s://%s:%d/upload/%s" % (REPORT["scheme"], REPORT["host"], REPORT["port"], uuid.uuid4().hex))
 
 
@@ -912,6 +932,7 @@ class Http(http.server.BaseHTTPRequestHandler):
                 data = open(fn, "rb").read()
                 return self.reply(200, [("Cache-Control", "no-store")], data,
                                   {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}.get(_file_kind(data), "application/octet-stream"))
+            say("http-404", "%s %s" % (self.command, path))
             return self.reply(404)
         except Exception:
             traceback.print_exc()
@@ -957,6 +978,7 @@ class Http(http.server.BaseHTTPRequestHandler):
             return self.reply(200, [("Cache-Control", "no-store")], json.dumps({"ok": True, "id": pid}).encode(), "application/json")
         if self.path.split("?")[0] == "/prepo":
             return self._prepo(b)
+        say("http-404", "POST %s" % self.path)
         self.reply(404)
 
     def _prepo(self, b):
