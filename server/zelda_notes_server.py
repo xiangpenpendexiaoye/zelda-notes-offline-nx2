@@ -520,6 +520,10 @@ def _flag_bit_changes(prev, cur):
         if not isinstance(pv, dict) or "hex" not in pv:
             continue
         a, b = _flag_set_bits_of(pv), _flag_set_bits_of(v)
+        # Loading a save briefly sends an all-zero snapshot and then the real one;
+        # never treat those as acquisitions (only compare when both sides have data).
+        if not a or not b:
+            continue
         for bit in sorted(b - a):
             out.append((g, bit, 1))
         for bit in sorted(a - b):
