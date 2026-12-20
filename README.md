@@ -36,11 +36,13 @@ Phone browser   http://<PC-IP>:6678/   (same LAN)
 
 | Home | Map · Collectible Atlas | Map · Live map |
 |---|---|---|
-| <img src="docs/screenshots/home.png" width="230"> | <img src="docs/screenshots/map-atlas.png" width="230"> | <img src="docs/screenshots/map-live.png" width="230"> |
+| <img src="docs/screenshots/home-en.png" width="230"> | <img src="docs/screenshots/map-atlas-en.png" width="230"> | <img src="docs/screenshots/map-live-en.png" width="230"> |
 
 | Hall of Fallen Foes | Threads of Time+ | Wide landscape: map left, content right |
 |---|---|---|
-| <img src="docs/screenshots/hall.png" width="230"> | <img src="docs/screenshots/threads.png" width="230"> | <img src="docs/screenshots/map-desktop.png" width="480"> |
+| <img src="docs/screenshots/hall-en.png" width="230"> | <img src="docs/screenshots/threads-en.png" width="230"> | <img src="docs/screenshots/map-desktop-en.png" width="480"> |
+
+*Screenshots from the local phone page, English UI (mobile 430×932@2x; wide desktop 1440×900). The UI language follows the browser and can be switched in App Settings.*
 
 ## Features
 
