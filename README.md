@@ -172,6 +172,11 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 
 - Only OoT **1.1.1 (v131072), build `E0F3CCFAF50065AE`**; offsets break on game updates.
 - No game files, no patched NUP, no keys included.
+- **Known protocol / parsing gaps**:
+  - `update_save_data_flags` is received completely (20 groups: 16 bitfields + 4 metadata; raw bytes kept). The wire format contains **no bit index → collectible table** — the official app has that static metadata, we do not yet. So the Collectible Atlas is still manual or heuristic (only `gold_skulltula / heart_pieces / soft_soil`, new bit changes only; old bits cannot be auto-mapped). The NUP patch did not cause this: original vs patched `exefs/main` differs by only 36 bytes (35-byte endpoint string + 1-byte TLS switch; `text` is identical).
+  - `Ugcstore.GetDocument games/2/services/dailyReport/users/0000000000000001` is requested by the game but currently returns **404** — the local server has no `dailyReport` document (likely Today's Record / screenshot data), so that path is not implemented yet.
+  - Unknown requests are logged to `events`: `appconfig ... (UNKNOWN)`, `GetDocument ... (MISSING -> 404)`, `http-404`, `not answered`, `game message`. If any appear, another endpoint or message is still unimplemented.
+  - Ocarina Atlas (catalogue/coordinates, AGPL-3.0) and Ocarina Journal (GPL-3.0; `Bool64bitKey` placements) are useful references, but neither directly provides the `update_save_data_flags` bit order.
 - **No complete save-file parsing**: the game only sends 20 aggregate flag bitmaps (`update_save_data_flags`), with no official bit → collectible table. Collected marks are manual or heuristic:
   - auto-learning covers only `gold_skulltula → gs`, `heart_pieces → heart`, `soft_soil → bean`, and only for **new** bit changes;
   - bits already set before this feature have no position history and must be ticked manually;

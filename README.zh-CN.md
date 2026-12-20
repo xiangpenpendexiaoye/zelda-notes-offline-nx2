@@ -202,6 +202,11 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 
 - **只支持 OoT 1.1.1（v131072）build `E0F3CCFAF50065AE`**；游戏更新后偏移会失效，需要重新逆向。
 - **不提供游戏文件**：需要自备原版 NUP 并自行打补丁；不同来源/版本的 NUP 哈希对不上时不要用。
+- **协议解析缺口（已知）**：
+  - `update_save_data_flags` 已完整收到（20 组：16 个位图 + 4 个元数据，原始字节保留），但**协议里没有「位序号 → 收集品」表**——官方 App 有这份静态元数据，我们尚未取得。因此收集图鉴的已收集仍是手动 / 启发式（仅 `gold_skulltula / heart_pieces / soft_soil`，且只对新的位变化生效，旧位无法自动识别）。这不是 NUP 补丁造成的：原版与补丁版 `exefs/main` 解压后仅差 36 字节（35 字节端点字符串 + 1 字节 TLS 开关，`text` 段完全相同）。
+  - `Ugcstore.GetDocument games/2/services/dailyReport/users/0000000000000001` 目前回 **404**：本地服务器没有 `dailyReport` 文档（可能对应今日记录 / 截图数据），这部分尚未实现。
+  - 未知请求现在会记入 `events`：`appconfig ... (UNKNOWN)`、`GetDocument ... (MISSING -> 404)`、`http-404`、`not answered`、`game message`；如果出现，就说明还有接口或消息未实现。
+  - Ocarina Atlas（图鉴 / 坐标，AGPL-3.0）和 Ocarina Journal（GPL-3.0，通过 `Bool64bitKey` 读存档 placement）可作参考，但都不能直接给出 `update_save_data_flags` 的位顺序。
 - **没有完整存档解析**：游戏只发 `update_save_data_flags` 的 20 组聚合位图，没有「第 N 位 = 哪个收集品」的官方映射，所以收集图鉴的「已收集」仍以手动 / 启发式学习为主：
   - 自动学习只覆盖 `gold_skulltula → gs`、`heart_pieces → heart`、`soft_soil → bean`，且只在更新后发生的**新位变化**上工作；
   - 更新前已经亮起的旧位（例如现在是 7 个金蜘蛛）没有位置记录，无法自动识别，只能手动勾；
