@@ -1,0 +1,9 @@
+server {
+        listen 80;
+        server_name .90dns.test;
+        location / {
+                return 200 'You are successfully connected to 90DNS. Happy hacking!';
+                default_type text/html;
+                add_header X-Organization LavaTech;
+        }
+}

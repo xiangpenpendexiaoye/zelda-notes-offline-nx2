@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# local runtime data (contains personal save flags / photos / DB)
+server/data/
+server/logs/
+dns/logs/
+*.db
+*.db-wal
+*.db-shm
+
+# derived NSO / patched NUP / huge game files
+work/
+*.nup
+*.nsp
+*.xci
+
+# OS
+Thumbs.db
+.DS_Store

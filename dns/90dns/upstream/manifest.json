@@ -1,0 +1,17 @@
+{
+  "repository": "https://gitlab.com/a/90dns",
+  "ref": "master",
+  "observed_head": "5ec400f2261b7d436a27491bf3090e5ee0ea3004",
+  "downloaded": "2026-11-12",
+  "sha256": {
+    "BIND9/named.conf.options": "e88a51ef8d33bb08574a3b7842287332e4f317e147b68539f8cd3d8f46a346a9",
+    "BIND9/zones/nintendo.net": "b8158ba7cbe2d6b3ddac77bf8e2dd6196851499fcf4cea13dc9563cb9f1f0506",
+    "BIND9/zones/nintendowifi.net": "d76a263b9d99882a6ee9c8f636d4fe430acf4998897851e827cb312d7f8fe5ca",
+    "BIND9/zones/90dns.test": "07657ac009ab132832090c8d388df6aaf19d537e102b024997a7447b7010ce08",
+    "nginx/nintendowifi": "cba64512f44da155ca23326f3a0e478464af3926ae98041c82318d9512934052",
+    "nginx/testdomain": "f457ffb7257c7dcb9e2f714991bfbc0e06ca2e43f8d4ed7b5d810c3c6e382855",
+    "tester/90dnstester.py": "9a015ae431a710aaf22be56a3491cf617d6aea3906368be6860d38a569a889e6",
+    "README.md": "1bb223493ea6433de4e14acf6a866ed45375007731992ecd07037e81f76a5d8b",
+    "LICENSE": "4ba67b25d8d753f6275505652b9fd3bde4f8c695be4ce43598b8cfabf3814b81"
+  }
+}

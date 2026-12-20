@@ -1,0 +1,19 @@
+{
+  "_comment": "G2: NPLN gRPC without TLS + NPLN endpoint -> local server (192.168.0.105:6677). Offsets are inside the decompressed NSO segments of OoT 1.1.1 pkg1 exefs/main (build E0F3CCFAF50065AE).",
+  "patches": [
+    {
+      "type": "data_byte",
+      "offset": "0x4E5761",
+      "expect": "0x01",
+      "value": "0x00",
+      "note": "NPLN 'use TLS' global (verified: NSO data +0x4E5761 is 1; the pointer at +0x46E368 holds 0x4D32761; text 0x2117798 reads *ptr into endpoint config +0xa0)"
+    },
+    {
+      "type": "ro_string",
+      "offset": "0x10DBED",
+      "expect": "%s.%s%s.t.npln.srv.nintendo.net:443",
+      "replace": "porter.local:6677",
+      "note": "NPLN endpoint template; replaced by the local DNS name porter.local:6677 (same slot, NUL padded). Our 90dns strict-mode DNS resolves porter.local to this PC."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+server {
+        listen 80;
+        listen [::]:80;
+        server_name conntest.nintendowifi.net;
+        location / {
+                return 200 '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html><head><title>HTML Page</title></head><body bgcolor="#FFFFFF">This is test.html page</body></html>';
+                default_type text/html;
+                add_header X-Organization Nintendo;
+        }
+}
+
+server {
+        listen 80;
+        listen [::]:80;
+        server_name ctest.cdn.nintendo.net;
+        location / {
+                return 200 'ok';
+                default_type text/plain;
+                add_header X-Organization Nintendo;
+        }
+}
+
+server {
+        listen 80;
+        listen [::]:80;
+        server_name ctest.p01.ctest.srv.nintendo.net;
+        location / {
+                return 200 'ok';
+                default_type text/plain;
+                add_header X-Organization Nintendo;
+        }
+}
+
+server {
+        listen 80;
+        listen [::]:80;
+        server_name ctest-dl-lp1.cdn.nintendo.net;
+        location / {
+                # TODO: return a 30mb file
+                return 200 'ok';
+                default_type text/plain;
+                add_header X-Organization Nintendo;
+        }
+}
+
+server {
+        listen 80;
+        listen [::]:80;
+        server_name ctest-ul-lp1.cdn.nintendo.net;
+        location / {
+                return 200 'ok';
+                default_type text/plain;
+                add_header X-Organization Nintendo;
+        }
+}
+
+server {
+        listen 80;
+        listen [::]:80;
+        server_name api.p01.lp1.ctest.srv.nintendo.net api-ipv6.p01.lp1.ctest.srv.nintendo.net;
+        # TODO: properly add the /v1/time and /v1/ip endpoints
+        location / {
+                return 200 'ok';
+                default_type text/plain;
+                add_header X-Organization Nintendo;
+        }
+}

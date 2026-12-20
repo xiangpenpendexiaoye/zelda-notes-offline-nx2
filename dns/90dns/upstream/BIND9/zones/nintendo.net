@@ -1,0 +1,28 @@
+$TTL    604800
+@         IN      SOA     dns90.a3.pm. dns90.a3.pm. (
+                                2         ; Serial
+                           604800         ; Refresh
+                            86400         ; Retry
+                          2419200         ; Expire
+                           604800 )       ; Negative Cache TTL
+;
+@         IN      NS      dns90.a3.pm.
+@         IN      A       127.0.0.1
+*         IN      A       127.0.0.1
+ctest.cdn                   IN      A       95.216.149.205
+ctest.p01.ctest.srv         IN      A       95.216.149.205
+ctest.p01.ctest.srv         IN      AAAA    2a01:4f9:c010:dcb::1
+api.p01.lp1.ctest.srv       IN      A       95.216.149.205
+api.p01.lp1.ctest.srv       IN      AAAA    2a01:4f9:c010:dcb::1
+api-ipv6.p01.lp1.ctest.srv  IN      A       95.216.149.205
+api-ipv6.p01.lp1.ctest.srv  IN      AAAA    2a01:4f9:c010:dcb::1
+ctest-dl.p01.lp1.ctest.srv  IN      A       95.216.149.205
+ctest-dl.p01.lp1.ctest.srv  IN      AAAA    2a01:4f9:c010:dcb::1
+ctest-ul.p01.lp1.ctest.srv  IN      A       95.216.149.205
+ctest-ul.p01.lp1.ctest.srv  IN      AAAA    2a01:4f9:c010:dcb::1
+@         IN      AAAA    ::
+*         IN      AAAA    ::
+*.srv         IN      A       127.0.0.1
+*.srv         IN      AAAA    ::
+*.cdn         IN      A       127.0.0.1
+*.cdn         IN      AAAA    ::
