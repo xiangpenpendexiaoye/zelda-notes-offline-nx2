@@ -77,7 +77,7 @@ PC
 
 **其它页面**
 
-- **万魔殿**：128 位 `defeated_enemy` 位图 + 怪物名称与说明（来自游戏自己的 `ActorMsg/Enemy.msbt`，中英双语）+ 最佳时间 / 奖牌 / 纪录 / 排名；点击任意怪物格查看详情。
+- **万魔殿**：128 位 `defeated_enemy` 位图 + 怪物模型图、名称与说明（来自游戏自己的 `ActorMsg/Enemy.msbt`，中英双语）+ 最佳时间 / 奖牌 / 纪录 / 排名；击败的怪物会亮起图像，其余保持暗色；点击任意怪物图像查看详情。
 - **今日记录**：今日时间线（05:00 为日界）+ 20 组 flags 位图计数、`flags_history` 增量。
 - **个人档案**：6 枚本地奖牌（Bronze / Silver / Gold / Master）、游玩时长 / 会话数、4 类收集清单。
 - **大家的游玩数据**：本地替代版（无任天堂全球统计）。
@@ -235,6 +235,7 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - **Ocarina Atlas**（`antonioalvromero/Ocarina-Atlas`，AGPL-3.0）—— `atlas.json`、60 张 SVG 地图、坐标投影参数、zh-CN 翻译；许可见 `server/static/atlas/LICENSE-Ocarina-Atlas.txt`；
 - **Clawshot**（`hiKareeem/Clawshot`，MIT）—— 金蜘蛛普查名称 / actor hash，用于生成 `server/static/atlas/gs_bits.json`；许可见 `server/static/atlas/LICENSE-Clawshot-MIT.txt`；
 - **Rekarina**（`hooxielooxie/Rekarina`，GPL-3.0）—— OoT `progress.sav` game-data 格式与 `Bool64bitKey` placement 的笔记，用于存档对照验证；
+- **ZeldaCollection**（`zeldacollection.de`，玩家攻略站）—— 万魔殿怪物模型图，用于本地万魔殿预览；
 - **90dns**（上游 `gitlab.com/a/90dns`，GPL-2.0）—— 严格 90DNS 数据与思路；许可见 `dns/90dns/upstream/LICENSE`；
 - 感谢所有分享 Zelda Notes 协议抓包、NUP 结构、OoT 1.1.1 内存 / SDK 偏移的社区研究者；
 - 当然，还有任天堂创造了《时之笛》。（本项目与任天堂无任何关联，所有商标归其各自所有者。）

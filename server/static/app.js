@@ -1085,6 +1085,7 @@ function viewHall(v) {
     const foe = HALL_ENEMIES && HALL_ENEMIES.enemies && HALL_ENEMIES.enemies[i];
     const foeName = foe ? (LANG === 'zh' ? (foe.zh || foe.en) : foe.en) : tf('foe_n', {n: i + 1});
     const foeDesc = foe ? (LANG === 'zh' ? (foe.zh_desc || foe.en_desc || '') : (foe.en_desc || '')) : '';
+    const foeImg = foe && foe.img ? foe.img : '/assets/zeldanotes/icons/owl.png';
     const best = sc.length ? Math.min.apply(null, sc.map(s => s.seconds)) : null;
     const medal = hallMedal(best);
     const tab = ui.hallTab === 'rankings' ? 'rankings' : 'records';
@@ -1102,7 +1103,7 @@ function viewHall(v) {
         (sorted.length ? sorted.map((s, idx) => '<div class="item"><span class="time">#' + (idx + 1) + '</span><span class="kind">' + esc(s.board) + '</span><b>' + esc(fmtRace(s.seconds)) + '</b>' + (s.nickname ? ' · ' + esc(s.nickname) : '') + '</div>').join('') : '<div class="note">' + t('ranking_empty') + '</div>') + '</div>';
     }
     v.innerHTML = '<button class="btn dark" data-hall-back>' + t('hall_back') + '</button>' +
-      '<div class="card hallhero"><img class="hallicon" src="/assets/zeldanotes/icons/owl.png" alt="">' +
+      '<div class="card hallhero"><img class="hallicon' + (foe && foe.img ? ' mon' : '') + '" src="' + esc(foeImg) + '" alt="">' +
       '<div class="label">' + esc(tf('foe_n', {n: i + 1})) + '</div>' +
       '<div class="big">' + esc(foeName) + '</div>' +
       '<div style="margin-top:4px"><span class="medalbadge">' + esc(medal ? t(medal) : t('no_medal')) + '</span></div>' +
@@ -1113,8 +1114,14 @@ function viewHall(v) {
     v.querySelectorAll('[data-hall-tab]').forEach(b => b.addEventListener('click', () => { ui.hallTab = b.dataset.hallTab; render(); }));
     return;
   }
+  const hallCells = bits.map((b, i) => {
+    const foe = HALL_ENEMIES && HALL_ENEMIES.enemies && HALL_ENEMIES.enemies[i];
+    const nm = foe ? (LANG === 'zh' ? (foe.zh || foe.en) : foe.en) : tf('foe_n', {n: i + 1});
+    const im = foe && foe.img ? '<img src="' + esc(foe.img) + '" alt="" decoding="async">' : '';
+    return '<button class="hallcell' + (b ? ' on' : '') + (foe && foe.img ? ' hasimg' : '') + '" data-enemy="' + i + '" title="' + esc(b ? nm : tf('foe_n', {n: i + 1})) + '">' + (im || '<span class="hmark">' + (b ? '✦' : '') + '</span>') + '<span class="hnum">' + (i + 1) + '</span></button>';
+  }).join('');
   v.innerHTML = '<div class="card"><div class="row sp"><b>' + t('hall_title') + '</b><span class="pill gold">' + tf('defeated_n', {n: def}) + '</span></div>' +
-    '<div class="bitgrid" style="margin-top:10px">' + bits.map((b, i) => '<div class="bit ' + (b ? 'on' : '') + '" data-enemy="' + i + '" style="cursor:pointer" title="' + (i + 1) + '"></div>').join('') + '</div>' +
+    '<div class="hallgrid" style="margin-top:10px">' + hallCells + '</div>' +
     '<div class="note" style="margin-top:8px">' + t('enemy_pick') + '<br>' + t('hall_note') + '</div></div>' +
     '<div class="card"><b>' + t('scores_title') + '</b>' +
     (sc.length ? sc.slice().reverse().map(s => '<div class="item"><span class="time">' + esc(fmtT(s.ts)) + '</span><span class="kind">' + esc(s.board) + '</span><b>' + esc(fmtRace(s.seconds)) + '</b>' + (s.nickname ? ' · ' + esc(s.nickname) : '') + '</div>').join('') : '<div class="note">' + t('no_scores') + '</div>') +
