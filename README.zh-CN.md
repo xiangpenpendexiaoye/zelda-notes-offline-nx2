@@ -34,9 +34,9 @@ PC
 
 ## 截图
 
-| 首页（标题一览） | 地图 · 收集图鉴 | 地图 · 实时地图 |
-|---|---|---|
-| <img src="docs/screenshots/home.png" width="230"> | <img src="docs/screenshots/map-atlas.png" width="230"> | <img src="docs/screenshots/map-live.png" width="230"> |
+| 首页（标题一览） | 地图 · 全景地图（默认） | 地图 · 收集图鉴 | 地图 · 实时地图 |
+|---|---|---|---|
+| <img src="docs/screenshots/home.png" width="230"> | <img src="docs/screenshots/map-world.png" width="230"> | <img src="docs/screenshots/map-atlas.png" width="230"> | <img src="docs/screenshots/map-live.png" width="230"> |
 
 | 万魔殿（怪物详情） | 时之轨迹+ | 宽横屏：地图左、内容右 |
 |---|---|---|
@@ -52,7 +52,13 @@ PC
 - 全屏响应式布局（不是手机壳），桌面宽横屏时地图页自动变成**地图左 / 内容右**两栏；地图默认进入「收集图鉴」标签。
 - 中英双语（`localStorage.zn_lang`），背景 `/ 时之笛 logo / 功能图标` 使用 `notes` 素材，网页内的所有文案走语言字典，不写死日文。
 
-**地图 · 收集图鉴（默认标签）**
+**地图 · 全景地图（默认标签）**
+
+- 一张 Ocarina Atlas 羊皮纸海拉鲁全境地图（`server/static/atlas/hyrule-full.webp`）；未解锁区域由 Canvas 迷雾覆盖。
+- 到访过的区域，或已经找到收集品的区域会驱散迷雾；进入过的迷宫也会点亮其外围区域。
+- 已解锁区域显示可点击的图钉与名称；选中区域卡显示简介、完成度和“打开收集图鉴”按钮；底部列出已解锁区域。
+
+**地图 · 收集图鉴**
 
 - 32 个区域 / 60 张 Ocarina Atlas 的 SVG 矢量地图；184 个收集品（金蜘蛛 100、心之碎片 36、心之容器 8、魔法豆 10、大妖精 6、瓶子 5、妖精情报 19）。
 - 中文 / English 的收集品名称、说明、所需道具、区域、年代、夜间标记；类别筛选、年代筛选、**只看未收集**筛选。
@@ -217,7 +223,7 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - **PlayReport（`/prepo`）**：已实现解析和落盘，但真机走系统服务的 prepo 还没有拦截到。
 - **没有任天堂在线功能**：大家的游玩数据是本地替代版；没有全球统计、在线排行榜（只有本机 RegisterScore）。
 - **amiibo**：主机 NFC 读卡器不可用；只实现了 `appconfig` 的虚拟 amiibo 列表与说明。
-- **界面素材**：`server/static/assets/zeldanotes/` 与 `notes/` 相关图片来自项目提供者自己的素材包，仅供本地个人使用；若你要再分发，请确认素材权利。地图与图鉴数据来自 Ocarina Atlas（AGPL-3.0），需遵守其许可。
+- **界面素材**：`server/static/assets/zeldanotes/` 与 `notes/` 相关图片来自项目提供者自己的素材包，仅供本地个人使用；若你要再分发，请确认素材权利。地图、图鉴数据及全景地图图片来自 Ocarina Atlas（AGPL-3.0），需遵守其许可。
 - **平台**：脚本只写了 Windows PowerShell；macOS / Linux 未测试。手机页需和 PC 在同一局域网；主机需要手动设置 DNS 并关闭 IPv6。
 - **压缩**：`zbic` 1.0.1 的 level 3 对 63 MB 的 text 段会报损坏，工具自动改用 level 6。
 - **没有官方自动化测试 / CI**；这是一个个人逆向 / 本地化研究项目。

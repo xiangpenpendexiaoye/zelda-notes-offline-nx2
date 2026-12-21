@@ -34,9 +34,9 @@ Phone browser   http://<PC-IP>:6678/   (same LAN)
 
 ## Screenshots
 
-| Home | Map · Collectible Atlas | Map · Live map |
-|---|---|---|
-| <img src="docs/screenshots/home-en.png" width="230"> | <img src="docs/screenshots/map-atlas-en.png" width="230"> | <img src="docs/screenshots/map-live-en.png" width="230"> |
+| Home | Map · World overview (default) | Map · Collectible Atlas | Map · Live map |
+|---|---|---|---|
+| <img src="docs/screenshots/home-en.png" width="230"> | <img src="docs/screenshots/map-world-en.png" width="230"> | <img src="docs/screenshots/map-atlas-en.png" width="230"> | <img src="docs/screenshots/map-live-en.png" width="230"> |
 
 | Hall of Fallen Foes | Threads of Time+ | Wide landscape: map left, content right |
 |---|---|---|
@@ -47,7 +47,8 @@ Phone browser   http://<PC-IP>:6678/   (same LAN)
 ## Features
 
 - **Home / visual**: 11 official-style entries (Titles, Map, Gossip Quests, Hall of Fallen Foes, Today's Record, My Play Data, Global Play Data, Photo Studio, Threads of Time+, amiibo, Play Ocarina, Ocarina of Time Quiz, Play History, App Settings), responsive full-screen layout, wide-landscape map page with a two-column layout (map left, details right), Chinese/English UI, `notes` background and Ocarina of Time logo.
-- **Map → Collectible Atlas (default tab)**: 32 areas / 60 Ocarina Atlas SVG maps / 184 collectibles; zh/en names, descriptions, requirements; category, age and **uncollected-only** filters; live player arrow and trail overlaid when the viewed area/floor matches the game; floor chips; manual collected marks, a complete Gold Skulltula bit -> atlas-pin map (`server/static/atlas/gs_bits.json`), and experimental auto-learning for other flag groups.
+- **Map → World overview (default tab)**: one Ocarina Atlas parchment world map (`server/static/atlas/hyrule-full.webp`) covered by a Canvas fog of war; regions unlock when visited or when a collectible is found there (a dungeon also reveals its surrounding area); unlocked pins and labels stay clickable, and the selected-region card shows its intro / completion plus a jump to the Collectible Atlas.
+- **Map → Collectible Atlas**: 32 areas / 60 Ocarina Atlas SVG maps / 184 collectibles; zh/en names, descriptions, requirements; category, age and **uncollected-only** filters; live player arrow and trail overlaid when the viewed area/floor matches the game; floor chips; manual collected marks, a complete Gold Skulltula bit -> atlas-pin map (`server/static/atlas/gs_bits.json`), and experimental auto-learning for other flag groups.
 - **Map → Live map**: real-time stage, XYZ, facing compass, vector map, player arrow, trail, area completion, visited-stage history, per-area floor selection, no full-page re-render every second (Canvas-only updates).
 - **Hall of Fallen Foes**: full 128-bit `defeated_enemy` grid with monster names and descriptions from the game's own `ActorMsg/Enemy.msbt` (EN / zh-CN), best time, medals, records and rankings.
 - **Today's Record / My Play Data / Global Play Data / Photo Studio / Threads of Time+ / amiibo / Play Ocarina / Quiz / Play History / App Settings**.
@@ -186,7 +187,7 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - **PlayReport (`/prepo`)**: endpoint and parser exist, but the console's system-service prepo path is not intercepted yet.
 - No Nintendo online features (Global Play Data is a local substitute; leaderboard is local only).
 - amiibo NFC is unavailable; only virtual-amiibo appconfig is provided.
-- UI assets under `server/static/assets/zeldanotes/` and `notes/` come from the project owner's material packs — check their rights before redistributing. Map/atlas data are Ocarina Atlas (AGPL-3.0).
+- UI assets under `server/static/assets/zeldanotes/` and `notes/` come from the project owner's material packs — check their rights before redistributing. Map/atlas data and the world map image are Ocarina Atlas (AGPL-3.0).
 - Windows PowerShell scripts only; macOS/Linux untested. Phone and PC must be on the same LAN.
 - `zbic` 1.0.1 level 3 fails on the 63 MB text segment; the tool falls back to level 6.
 - Personal reverse-engineering project; no official test suite or CI.

@@ -14,6 +14,8 @@ const STR = {
     home_foot: 'Local service · {l} logins · {d} docs · {u} uploads · {r} play reports', home_wait: 'Local Zelda Notes · waiting for data…',
     more: 'More', area_completion: 'Area Completion {n}%', switch_era: "Switch map to Link's current era >", recenter: 'Recenter',
     filter_trail: 'Trail', map_wait: 'Waiting for game position…', era_filter: 'Showing: {e}',
+    map_world: 'World map', world_regions: 'regions unlocked', world_hint: 'Visited areas and areas with collectibles lift the fog.', world_here: 'You are here',
+    world_open: 'Open Collectible Atlas', world_locked_n: '{n} regions still in fog', world_selected: 'Selected region', world_unlocked_list: 'Unlocked areas',
     map_live: 'Live map', map_atlas: 'Collectible Atlas', atlas_loading: 'Loading atlas…', atlas_tracked: 'Tracked {n} / 184',
     atlas_all: 'All', atlas_only: 'Uncollected only', atlas_place: 'Area', atlas_age_any: 'Any age', atlas_items_n: '{n} items', atlas_mark: 'Mark collected',
     atlas_marked: 'Collected ✓', atlas_requirements: 'Requirements', atlas_night: 'Night only', atlas_tap: 'Tap a pin on the map to see details',
@@ -95,6 +97,8 @@ const STR = {
     home_foot: '本地服务 · 已登录 {l} 次 · 文档 {d} · 上传 {u} · 游玩报告 {r}', home_wait: '本地 Zelda Notes · 等待数据…',
     more: '更多', area_completion: '区域完成度 {n}%', switch_era: '切换到林克当前的年代 >', recenter: '回到当前位置',
     filter_trail: '轨迹', map_wait: '等待游戏位置…', era_filter: '显示：{e}',
+    map_world: '全景地图', world_regions: '个区域已解锁', world_hint: '到访过的区域，或已经找到收集品的区域，会驱散迷雾。', world_here: '当前位置',
+    world_open: '打开收集图鉴', world_locked_n: '还有 {n} 个区域在迷雾中', world_selected: '当前区域', world_unlocked_list: '已解锁区域',
     map_live: '实时地图', map_atlas: '收集图鉴', atlas_loading: '图鉴加载中…', atlas_tracked: '已追踪 {n} / 184',
     atlas_all: '全部', atlas_only: '只看未收集', atlas_place: '区域', atlas_age_any: '不限年龄', atlas_items_n: '{n} 个收集品', atlas_mark: '标记已收集',
     atlas_marked: '已收集 ✓', atlas_requirements: '所需道具', atlas_night: '仅夜间', atlas_tap: '点一下图上的标记查看详情',
@@ -644,8 +648,8 @@ function ensureHall() {
     .catch(() => { hallLoading = false; });
 }
 function mapTabs() {
-  const mv = ui.mapview === 'live' ? 'live' : 'atlas';
-  return '<div class="tabs"><div class="tab ' + (mv === 'atlas' ? 'on' : '') + '" data-tab="mapview:atlas">' + t('map_atlas') + '</div><div class="tab ' + (mv === 'live' ? 'on' : '') + '" data-tab="mapview:live">' + t('map_live') + '</div></div>';
+  const mv = ui.mapview === 'live' ? 'live' : (ui.mapview === 'atlas' ? 'atlas' : 'world');
+  return '<div class="tabs map-tabs"><div class="tab ' + (mv === 'world' ? 'on' : '') + '" data-tab="mapview:world">' + t('map_world') + '</div><div class="tab ' + (mv === 'atlas' ? 'on' : '') + '" data-tab="mapview:atlas">' + t('map_atlas') + '</div><div class="tab ' + (mv === 'live' ? 'on' : '') + '" data-tab="mapview:live">' + t('map_live') + '</div></div>';
 }
 function drawAtlas(c, items, done, selId, placeLabel, hasBg) {
   const w = c.clientWidth || 340, h = c.clientHeight || 300, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -762,6 +766,123 @@ function viewAtlas(v) {
   bindOverall(v);
 }
 
+
+/* ------------------------------------------------------------ world overview */
+function worldAddStageToSet(st, set) {
+  if (!st) return;
+  const raw = String(st).trim();
+  if (!raw || raw === 'LoadSaveData' || raw === 'zone') return;
+  const ns = normalizeSceneName(raw);
+  const scene = ns.scene || raw;
+  let pid = placeForStage(raw) || placeForStage(scene);
+  if (!pid && scene === 'HyruleField') pid = 'llanura';
+  if (pid) set.add(pid);
+}
+function worldUnlockedSet() {
+  const out = new Set();
+  if (!ATLAS) return out;
+  const s = S || {};
+  if (s.map && s.map.stage_id) worldAddStageToSet(s.map.stage_id, out);
+  for (const k of Object.keys(s.stages || {})) worldAddStageToSet(k, out);
+  for (const k of (s.stage_log || [])) worldAddStageToSet(k, out);
+  for (const tp of (s.trail || [])) if (tp && tp.stage) worldAddStageToSet(tp.stage, out);
+  for (const e of (s.events || [])) {
+    if (e && e.kind === 'map sync') {
+      const mm = String(e.text || '').match(/^stage (\S+)/);
+      if (mm) worldAddStageToSet(mm[1], out);
+    }
+  }
+  const live = computeLiveInfo(null);
+  if (live && live.place) out.add(live.place.id);
+  const done = atlasDoneSet();
+  for (const it of ATLAS.items) if (done.has(it.id)) out.add(it.place);
+  const dungeonZone = {deku: 'kokiri', dodongos: 'sendero', jabu: 'fuente', bosque: 'prado', fuego: 'crater', agua: 'lago', sombra: 'cementerio', espiritu: 'coloso', pozo: 'kakariko', hielo: 'fuente', gerudo: 'fortaleza', ganon: 'castillo'};
+  for (const d in dungeonZone) if (out.has(d)) out.add(dungeonZone[d]);
+  return out;
+}
+function drawWorldFog(c, unlocked) {
+  if (!c) return;
+  const w = c.clientWidth || 340, h = c.clientHeight || 250;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, 'rgba(48,34,20,.985)'); g.addColorStop(.45, 'rgba(64,47,28,.975)'); g.addColorStop(1, 'rgba(39,28,16,.99)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  let seed = 0xC0FFEE;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const n = Math.max(26, Math.round(w * h / 3800));
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * w, y = rnd() * h, r = (0.06 + rnd() * 0.16) * w;
+    const gg = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
+    const a = 0.12 + rnd() * 0.2;
+    gg.addColorStop(0, 'rgba(213,191,148,' + a.toFixed(3) + ')');
+    gg.addColorStop(.55, 'rgba(155,128,86,' + (a * .55).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(90,67,40,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  const vg = ctx.createRadialGradient(w / 2, h / 2, w * .33, w / 2, h / 2, w * .74);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(15,10,5,.38)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'destination-out';
+  for (const p of unlocked) {
+    if (!p.pin) continue;
+    const x = p.pin.x * w, y = p.pin.y * h;
+    const r = (p.kind === 'dungeon' ? 0.050 : 0.088) * w;
+    const hole = ctx.createRadialGradient(x, y, 0, x, y, r * 1.18);
+    hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(.56, 'rgba(0,0,0,1)'); hole.addColorStop(.82, 'rgba(0,0,0,.68)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(x, y, r * 1.18, 0, 7); ctx.fill();
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2 + (((p.id.charCodeAt(0) || 65) % 7) * .5);
+      const rr = r * (.48 + .16 * Math.sin(k * 2.1 + p.id.length));
+      const hx = x + Math.cos(ang) * r * .48, hy = y + Math.sin(ang) * r * .48;
+      const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, rr);
+      hg.addColorStop(0, 'rgba(0,0,0,.96)'); hg.addColorStop(.6, 'rgba(0,0,0,.65)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, rr, 0, 7); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function viewWorld(v) {
+  if (!ATLAS || !PROJ) { mapViewState = null; ensureAtlas(); v.innerHTML = mapTabs() + '<div class="card"><div class="note">' + t('atlas_loading') + '</div></div>'; return; }
+  const unlocked = worldUnlockedSet();
+  const live0 = computeLiveInfo(null);
+  const curId = live0 && live0.place ? live0.place.id : null;
+  let selId = ui.worldSel;
+  if (!selId || !unlocked.has(selId)) selId = (curId && unlocked.has(curId)) ? curId : (unlocked.size ? unlocked.values().next().value : null);
+  const sel = selId ? ATLAS.places.find(p => p.id === selId) : null;
+  const pstat = sel ? placeDoneStat(sel.id) : null;
+  mapViewState = {kind: 'world', stage: (S && S.map && S.map.stage_id) || ''};
+  const pinsHtml = ATLAS.places.filter(p => unlocked.has(p.id)).map(p => {
+    const st = placeDoneStat(p.id); const isCur = p.id === curId; const isSel = p.id === selId;
+    return '<button class="world-pin' + (p.kind === 'dungeon' ? ' dng' : '') + (isCur ? ' current' : '') + (isSel ? ' sel' : '') + '" data-world-place="' + p.id + '" style="left:' + (p.pin.x * 100).toFixed(2) + '%;top:' + (p.pin.y * 100).toFixed(2) + '%" title="' + esc(placeName(p) + ' · ' + st.pct + '%') + '"><span class="wp-dot"></span><span class="wp-label">' + esc(placeName(p)) + '</span>' + (isCur ? '<span class="wp-here">' + esc(t('world_here')) + '</span>' : '') + '</button>';
+  }).join('');
+  const unlockedList = Array.from(unlocked).map(id => ATLAS.places.find(p => p.id === id)).filter(Boolean).sort((a, b) => (placeDoneStat(b.id).pct - placeDoneStat(a.id).pct) || placeName(a).localeCompare(placeName(b)));
+  const intro = sel ? ((LANG === 'zh' && sel.zh && sel.zh.intro) ? sel.zh.intro : (sel.intro || '')) : '';
+  v.innerHTML = mapTabs() +
+    '<div class="areahead worldhead"><div><div class="label">' + t('map_world') + '</div><h2 class="area">' + esc(LANG === 'zh' ? '海拉鲁全境' : 'Hyrule') + '</h2></div>' +
+      '<div class="area-pct"><b>' + unlocked.size + ' / ' + ATLAS.places.length + '</b><span>' + esc(t('world_regions')) + '</span></div></div>' +
+    '<div class="worldwrap">' +
+      '<img class="world-bg" src="/atlas/hyrule-full.webp" alt="">' +
+      '<canvas id="worldFog"></canvas>' + pinsHtml +
+      '<div class="world-hint">' + esc(t('world_hint')) + '</div>' +
+      (unlocked.size < ATLAS.places.length ? '<div class="world-badge">' + esc(tf('world_locked_n', {n: ATLAS.places.length - unlocked.size})) + '</div>' : '') +
+    '</div>' +
+    (sel ? '<div class="card world-info"><div class="row sp"><div><div class="label">' + t('world_selected') + '</div><div class="big" style="font-size:21px">' + esc(placeName(sel)) + '</div></div>' +
+      '<div class="area-pct"><b>' + (pstat ? pstat.pct : 0) + '%</b><span>' + t('region_completion') + '</span></div></div>' +
+      '<div class="note" style="margin-top:6px">' + esc(intro) + '</div>' +
+      '<div class="row sp" style="margin-top:10px"><span class="label">' + esc(tf('collected_of', {s: pstat ? pstat.done : 0, t: pstat ? pstat.total : 0})) + '</span>' +
+      '<button class="btn primary" data-world-open="' + sel.id + '">' + esc(t('world_open')) + '</button></div></div>' : '') +
+    '<div class="card"><div class="row sp"><b>' + t('world_unlocked_list') + '</b><span class="label">' + esc(tf('world_locked_n', {n: ATLAS.places.length - unlocked.size})) + '</span></div>' +
+      '<div class="world-grid">' + unlockedList.map(p => { const st = placeDoneStat(p.id); return '<button class="world-chip" data-world-place="' + p.id + '"><span>' + esc(placeName(p)) + '</span><b>' + st.pct + '%</b></button>'; }).join('') +
+      (!unlockedList.length ? '<div class="note">' + t('none') + '</div>' : '') + '</div></div>' +
+    overallPillHtml() + overallSheetHtml();
+  const cv = $('#worldFog'); if (cv) drawWorldFog(cv, unlockedList);
+  v.querySelectorAll('[data-world-place]').forEach(b => b.addEventListener('click', () => { ui.worldSel = b.dataset.worldPlace; render(); }));
+  v.querySelectorAll('[data-world-open]').forEach(b => b.addEventListener('click', () => { ui.atlasPlace = b.dataset.worldOpen; ui.atlasMap = null; ui.atlasSel = null; ui.mapview = 'atlas'; render(); }));
+  bindOverall(v);
+}
+
 /* ------------------------------------------------------------------ views */
 function viewHome(v) {
   v.innerHTML = '<section class="home">' +
@@ -777,7 +898,8 @@ function viewHome(v) {
 }
 
 function viewMap(v) {
-  if (ui.mapview !== 'live') { viewAtlas(v); return; }
+  if (ui.mapview === 'atlas') { viewAtlas(v); return; }
+  if (ui.mapview !== 'live') { viewWorld(v); return; }
   if (!ATLAS || !PROJ) ensureAtlas();
   const m = (S && S.map) || {}; const p = m.player_pos || []; const fr = m.player_front || [];
   const stages = S && S.stages ? Object.entries(S.stages).sort((a, b) => b[1].last - a[1].last) : [];
@@ -1317,6 +1439,8 @@ function parseRoute() {
   if (parts[0] === 'map') {
     if (/live/.test(parts[1] || '')) ui.mapview = 'live';
     else if (/atlas/.test(parts[1] || '')) ui.mapview = 'atlas';
+    else if (/world/.test(parts[1] || '')) ui.mapview = 'world';
+    else ui.mapview = 'world';
   }
   return parts[0] || 'home';
 }
@@ -1324,7 +1448,7 @@ window.addEventListener('hashchange', () => {
   stopQuizTimers();
   const old = route; route = parseRoute();
   if (route !== 'quiz' && old === 'quiz') quiz = null;
-  if (route === 'map' && old !== 'map') { ui.mapview = 'atlas'; ui.atlasPlace = null; ui.atlasMap = null; ui.atlasSel = null; ui.overallOpen = false; ui.atlasFilters = null; }
+  if (route === 'map' && old !== 'map') { ui.mapview = 'world'; ui.atlasPlace = null; ui.atlasMap = null; ui.atlasSel = null; ui.worldSel = null; ui.overallOpen = false; ui.atlasFilters = null; }
   render();
 });
 
