@@ -57,7 +57,8 @@ PC
 - 32 个区域 / 60 张 Ocarina Atlas 的 SVG 矢量地图；184 个收集品（金蜘蛛 100、心之碎片 36、心之容器 8、魔法豆 10、大妖精 6、瓶子 5、妖精情报 19）。
 - 中文 / English 的收集品名称、说明、所需道具、区域、年代、夜间标记；类别筛选、年代筛选、**只看未收集**筛选。
 - 图鉴里也能看到**实时玩家红色朝向箭头 + 金色轨迹**（所选区域/楼层与当前游戏所在一致时）。
-- 已收集状态：手动勾选（`localStorage`）+ 基于位变化的**自动学习**（见下）。
+- 已收集状态：手动勾选（`localStorage`）+ 金蜘蛛 100/100 位→图鉴点完整映射 + 其余位图的**自动学习**（见下）。
+- 金蜘蛛位图已完整解码：100 个位与 100 只金蜘蛛、Ocarina Atlas 图钉一一对应（见 `server/static/atlas/gs_bits.json`）。
 - 迷宫按 Y 坐标自动选楼层，楼层胶囊可手动切换。
 
 **地图 · 实时地图**
@@ -90,7 +91,7 @@ PC
 - `nn.npln.leaderboard.v1.LeaderboardService`：RegisterScore。
 - HTTP `:6678`：`/prepo`（PlayReport 解析）、`/upload/<id>`（Content-Range 组装）、手机页与 `/api/full`、`/api/state`、`/api/db`、`/api/photos`、`/api/uploads/<id>`、`/api/docfile/<path>`、`/api/collectible-map`。
 - **SQLite 持久化**（`server/data/zelda_notes.db`，WAL）：`kv`、`events`、`trail`、`stages`、`flags_snapshots`、`flag_changes`、`collectible_map`；旧 `*.json` / `events.jsonl` 首次启动自动导入。
-- **自动识别已收集（学习法，实验性）**：`flag_changes` 记录位变化当时的 `stage / is_child / x,y,z`；手机页用同一套投影找最近的图鉴点（距离 < 0.07 且明显比第二名更近）后，把 `(group, bit) → item_id` 存到 `collectible_map`。目前只对 `gold_skulltula / heart_pieces / soft_soil` 三类学习。
+- **自动识别已收集（学习法，实验性）**：`flag_changes` 记录位变化当时的 `stage / is_child / x,y,z`；手机页用同一套投影找最近的图鉴点（距离 < 0.07 且明显比第二名更近）后，把 `(group, bit) → item_id` 存到 `collectible_map`。学习只覆盖 `heart_pieces / soft_soil` 两类；`gold_skulltula` 已改用完整静态映射，不再需要学习。
 
 ## 对应游戏版本与校验码
 
@@ -203,13 +204,13 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - **只支持 OoT 1.1.1（v131072）build `E0F3CCFAF50065AE`**；游戏更新后偏移会失效，需要重新逆向。
 - **不提供游戏文件**：需要自备原版 NUP 并自行打补丁；不同来源/版本的 NUP 哈希对不上时不要用。
 - **协议解析缺口（已知）**：
-  - `update_save_data_flags` 已完整收到（20 组：16 个位图 + 4 个元数据，原始字节保留），但**协议里没有「位序号 → 收集品」表**——官方 App 有这份静态元数据，我们尚未取得。因此收集图鉴的已收集仍是手动 / 启发式（仅 `gold_skulltula / heart_pieces / soft_soil`，且只对新的位变化生效，旧位无法自动识别）。这不是 NUP 补丁造成的：原版与补丁版 `exefs/main` 解压后仅差 36 字节（35 字节端点字符串 + 1 字节 TLS 开关，`text` 段完全相同）。
+  - `update_save_data_flags` 已完整收到（20 组：16 个位图 + 4 个元数据，原始字节保留）。**金蜘蛛位图已完整解码**：100 位 ↔ 100 只金蜘蛛 ↔ 图鉴点，见 `server/static/atlas/gs_bits.json`；其它组仍缺少官方「位序号 → 收集品」表（手动 / 启发式，仅新位变化可学习）。这不是 NUP 补丁造成的：原版与补丁版 `exefs/main` 解压后仅差 36 字节（35 字节端点字符串 + 1 字节 TLS 开关，`text` 段完全相同）。
   - `Ugcstore.GetDocument games/2/services/dailyReport/users/0000000000000001` 目前回 **404**：本地服务器没有 `dailyReport` 文档（可能对应今日记录 / 截图数据），这部分尚未实现。
   - 未知请求现在会记入 `events`：`appconfig ... (UNKNOWN)`、`GetDocument ... (MISSING -> 404)`、`http-404`、`not answered`、`game message`；如果出现，就说明还有接口或消息未实现。
-  - Ocarina Atlas（图鉴 / 坐标，AGPL-3.0）和 Ocarina Journal（GPL-3.0，通过 `Bool64bitKey` 读存档 placement）可作参考，但都不能直接给出 `update_save_data_flags` 的位顺序。
-- **没有完整存档解析**：游戏只发 `update_save_data_flags` 的 20 组聚合位图，没有「第 N 位 = 哪个收集品」的官方映射，所以收集图鉴的「已收集」仍以手动 / 启发式学习为主：
-  - 自动学习只覆盖 `gold_skulltula → gs`、`heart_pieces → heart`、`soft_soil → bean`，且只在更新后发生的**新位变化**上工作；
-  - 更新前已经亮起的旧位（例如现在是 7 个金蜘蛛）没有位置记录，无法自动识别，只能手动勾；
+  - 金蜘蛛位序来自 1.1.1 `main` rodata 的 100 项 64 位 actor-hash 表（`0x2C4230`–`0x2C4548`），再与 Clawshot 的金蜘蛛普查表、存档 `Bool64bitKey` 集合对照验证；Ocarina Atlas（AGPL-3.0）与 Ocarina Journal（GPL-3.0）仍是其它收集品的参考。
+- **部分存档解析**：`slot_NN/progress.sav` 是 TotK 风格的 game-data 容器（头部 + 哈希/类型表 + 数据区）。解析后确认了金蜘蛛状态：`PouchData.Item_Token_Gold.StockNum = 6`，且 6 个激活的 `Bool64bitKey` 与游戏中金蜘蛛 actor hash 匹配。因此金蜘蛛已可全自动识别；其余类别仍以手动 / 启发式为主：
+  - 自动学习只覆盖 `heart_pieces → heart`、`soft_soil → bean`，且只在更新后发生的**新位变化**上工作；
+  - 这些旧位没有位置记录，仍只能手动勾；
   - 学习是启发式（位置最近且足够唯一），不保证 100% 正确。
 - **万魔殿怪物名称 / 说明来自游戏 `ActorMsg/Enemy.msbt` 的顺序匹配**，位序号与图鉴名称的对应关系未经 100% 验证；以游戏内实际 Hall of Fallen Foes 为准。
 - **上传（`/upload`）**：`IssueUploadUri` 仍返回 `https://...`，本服务器是明文 HTTP 6678，真机 libcurl 的 https 校验会导致上传失败；目前照片只能从手机页上传（`/api/photos`）。
@@ -225,6 +226,8 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 
 - **igoticecream** 的公开 `zelda_notes_demo.py`（Longshot PR #2543）——本项目协议探测的起点；
 - **Ocarina Atlas**（`antonioalvromero/Ocarina-Atlas`，AGPL-3.0）—— `atlas.json`、60 张 SVG 地图、坐标投影参数、zh-CN 翻译；许可见 `server/static/atlas/LICENSE-Ocarina-Atlas.txt`；
+- **Clawshot**（`hiKareeem/Clawshot`，MIT）—— 金蜘蛛普查名称 / actor hash，用于生成 `server/static/atlas/gs_bits.json`；许可见 `server/static/atlas/LICENSE-Clawshot-MIT.txt`；
+- **Rekarina**（`hooxielooxie/Rekarina`，GPL-3.0）—— OoT `progress.sav` game-data 格式与 `Bool64bitKey` placement 的笔记，用于存档对照验证；
 - **90dns**（上游 `gitlab.com/a/90dns`，GPL-2.0）—— 严格 90DNS 数据与思路；许可见 `dns/90dns/upstream/LICENSE`；
 - 感谢所有分享 Zelda Notes 协议抓包、NUP 结构、OoT 1.1.1 内存 / SDK 偏移的社区研究者；
 - 当然，还有任天堂创造了《时之笛》。（本项目与任天堂无任何关联，所有商标归其各自所有者。）

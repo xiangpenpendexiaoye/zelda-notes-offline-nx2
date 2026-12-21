@@ -47,12 +47,12 @@ Phone browser   http://<PC-IP>:6678/   (same LAN)
 ## Features
 
 - **Home / visual**: 11 official-style entries (Titles, Map, Gossip Quests, Hall of Fallen Foes, Today's Record, My Play Data, Global Play Data, Photo Studio, Threads of Time+, amiibo, Play Ocarina, Ocarina of Time Quiz, Play History, App Settings), responsive full-screen layout, wide-landscape map page with a two-column layout (map left, details right), Chinese/English UI, `notes` background and Ocarina of Time logo.
-- **Map → Collectible Atlas (default tab)**: 32 areas / 60 Ocarina Atlas SVG maps / 184 collectibles; zh/en names, descriptions, requirements; category, age and **uncollected-only** filters; live player arrow and trail overlaid when the viewed area/floor matches the game; floor chips; manual collected marks plus experimental auto-learning from flag changes.
+- **Map → Collectible Atlas (default tab)**: 32 areas / 60 Ocarina Atlas SVG maps / 184 collectibles; zh/en names, descriptions, requirements; category, age and **uncollected-only** filters; live player arrow and trail overlaid when the viewed area/floor matches the game; floor chips; manual collected marks, a complete Gold Skulltula bit -> atlas-pin map (`server/static/atlas/gs_bits.json`), and experimental auto-learning for other flag groups.
 - **Map → Live map**: real-time stage, XYZ, facing compass, vector map, player arrow, trail, area completion, visited-stage history, per-area floor selection, no full-page re-render every second (Canvas-only updates).
 - **Hall of Fallen Foes**: full 128-bit `defeated_enemy` grid with monster names and descriptions from the game's own `ActorMsg/Enemy.msbt` (EN / zh-CN), best time, medals, records and rankings.
 - **Today's Record / My Play Data / Global Play Data / Photo Studio / Threads of Time+ / amiibo / Play Ocarina / Quiz / Play History / App Settings**.
 - **Protocol / server**: NPLN Auth, Appconfig, Messaging (map sync + `update_save_data_flags`), Ugcstore, Leaderboard; HTTP `/prepo`, `/upload`, `/api/full`, `/api/db`, `/api/photos`, `/api/collectible-map`; SQLite persistence (`kv`, `events`, `trail`, `stages`, `flags_snapshots`, `flag_changes`, `collectible_map`).
-- **Auto-collect learning (experimental)**: `flag_changes` records the stage/age/position when a flag bit changes; the phone page projects that position through the same map projection, picks the nearest atlas pin (distance < 0.07 and clearly closer than the second candidate), and stores `(group, bit) → item_id` in `collectible_map`. Currently only `gold_skulltula / heart_pieces / soft_soil`.
+- **Auto-collect learning (experimental)**: `flag_changes` records the stage/age/position when a flag bit changes; the phone page projects that position through the same map projection, picks the nearest atlas pin (distance < 0.07 and clearly closer than the second candidate), and stores `(group, bit) → item_id` in `collectible_map`. Currently only `heart_pieces / soft_soil`; Gold Skulltula now uses the complete static bit map instead.
 
 ## Supported game version & checksums
 
@@ -173,13 +173,13 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - Only OoT **1.1.1 (v131072), build `E0F3CCFAF50065AE`**; offsets break on game updates.
 - No game files, no patched NUP, no keys included.
 - **Known protocol / parsing gaps**:
-  - `update_save_data_flags` is received completely (20 groups: 16 bitfields + 4 metadata; raw bytes kept). The wire format contains **no bit index → collectible table** — the official app has that static metadata, we do not yet. So the Collectible Atlas is still manual or heuristic (only `gold_skulltula / heart_pieces / soft_soil`, new bit changes only; old bits cannot be auto-mapped). The NUP patch did not cause this: original vs patched `exefs/main` differs by only 36 bytes (35-byte endpoint string + 1-byte TLS switch; `text` is identical).
+  - `update_save_data_flags` is received completely (20 groups: 16 bitfields + 4 metadata; raw bytes kept). **Gold Skulltula is now fully decoded**: its 100 bits map to all 100 atlas pins (`server/static/atlas/gs_bits.json`). Other groups still lack an official bit → collectible table (manual or heuristic; new bit changes only). The NUP patch did not cause this: original vs patched `exefs/main` differs by only 36 bytes (35-byte endpoint string + 1-byte TLS switch; `text` is identical).
   - `Ugcstore.GetDocument games/2/services/dailyReport/users/0000000000000001` is requested by the game but currently returns **404** — the local server has no `dailyReport` document (likely Today's Record / screenshot data), so that path is not implemented yet.
   - Unknown requests are logged to `events`: `appconfig ... (UNKNOWN)`, `GetDocument ... (MISSING -> 404)`, `http-404`, `not answered`, `game message`. If any appear, another endpoint or message is still unimplemented.
-  - Ocarina Atlas (catalogue/coordinates, AGPL-3.0) and Ocarina Journal (GPL-3.0; `Bool64bitKey` placements) are useful references, but neither directly provides the `update_save_data_flags` bit order.
-- **No complete save-file parsing**: the game only sends 20 aggregate flag bitmaps (`update_save_data_flags`), with no official bit → collectible table. Collected marks are manual or heuristic:
-  - auto-learning covers only `gold_skulltula → gs`, `heart_pieces → heart`, `soft_soil → bean`, and only for **new** bit changes;
-  - bits already set before this feature have no position history and must be ticked manually;
+  - The Gold Skulltula bit order was recovered from a 100-entry 64-bit actor-hash table in 1.1.1 `main` rodata (`0x2C4230`–`0x2C4548`), then checked against Clawshot's GS census and the save's `Bool64bitKey` set. Ocarina Atlas (AGPL-3.0) and Ocarina Journal (GPL-3.0) remain useful references for the other collectibles.
+- **Partial save-file parsing**: `slot_NN/progress.sav` uses the TotK-style game-data format (header + hash/type table + data region). Reading it confirmed the Gold Skulltula state: `PouchData.Item_Token_Gold.StockNum = 6` and six active `Bool64bitKey` entries matched the game's GS actor hashes. Gold Skulltulas are therefore automatic and complete; the remaining categories are still manual / heuristic:
+  - auto-learning covers only `heart_pieces → heart`, `soft_soil → bean`, and only for **new** bit changes;
+  - bits already set for those groups have no position history and must be ticked manually;
   - learning is heuristic and not guaranteed 100 % correct.
 - Hall of Fallen Foes names/descriptions come from the order in the game's `ActorMsg/Enemy.msbt`; the bit-index ↔ naming mapping is best effort, not fully verified.
 - **Upload (`/upload`)** from the game still fails because `IssueUploadUri` returns `https://` and this server is plain HTTP; phone `/api/photos` upload works.
@@ -195,6 +195,8 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 
 - **igoticecream**'s public `zelda_notes_demo.py` (Longshot PR #2543) — starting point for protocol probing.
 - **Ocarina Atlas** (`antonioalvromero/Ocarina-Atlas`, AGPL-3.0) — `atlas.json`, 60 SVG maps, coordinate projection parameters, zh-CN translations. See `server/static/atlas/LICENSE-Ocarina-Atlas.txt`.
+- **Clawshot** (`hiKareeem/Clawshot`, MIT) — Gold Skulltula census names/hashes used to build `server/static/atlas/gs_bits.json`. See `server/static/atlas/LICENSE-Clawshot-MIT.txt`.
+- **Rekarina** (`hooxielooxie/Rekarina`, GPL-3.0) — notes on OoT's `progress.sav` game-data format and `Bool64bitKey` placements used for the save cross-check.
 - **90dns** (upstream `gitlab.com/a/90dns`, GPL-2.0) — strict 90DNS data and approach. See `dns/90dns/upstream/LICENSE`.
 - Everyone in the community who shared Zelda Notes captures, NUP structure details and OoT 1.1.1 memory/SDK offsets.
 - Nintendo, for making *Ocarina of Time*. This project is unofficial and not affiliated with Nintendo; all trademarks belong to their respective owners.

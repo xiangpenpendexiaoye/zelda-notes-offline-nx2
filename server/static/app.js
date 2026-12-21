@@ -201,7 +201,13 @@ const fmtD = ts => { try { const d = new Date(ts * 1000); return tf('month_day',
 const f2 = v => (typeof v === 'number' ? v.toFixed(2) : (v == null ? '—' : v));
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const flagObj = k => (S && S.flags && S.flags[k]) || null;
-const flagSet = k => { const o = flagObj(k); return o && typeof o.set === 'number' ? o.set : 0; };
+const flagSet = k => {
+  const o = flagObj(k);
+  if (!o) return 0;
+  // The gold_skulltula field is 128 bits, but only bits 0..99 are the 100 token slots.
+  if (k === 'gold_skulltula' && typeof o.hex === 'string') return bitsOfHex(o.hex).slice(0, 100).reduce((a, b) => a + b, 0);
+  return typeof o.set === 'number' ? o.set : 0;
+};
 
 function bitsOfHex(hex) {
   const out = [];
@@ -370,7 +376,7 @@ const STAGE_TO_PLACE = {KokiriForest: 'kokiri', DekuTree: 'deku', LostWoods: 'pe
   LakeHylia: 'lago', GerudoValley: 'valle', GerudoFortress: 'fortaleza', HauntedWasteland: 'desierto', DesertColossus: 'coloso',
   Dodongo: 'dodongos', JabuJabu: 'jabu', ForestTemple: 'bosque', FireTemple: 'fuego', WaterTemple: 'agua', ShadowTemple: 'sombra',
   SpiritTemple: 'espiritu', BottomOfTheWell: 'pozo', IceCavern: 'hielo', GerudoTrainingGround: 'gerudo', GanonCastle: 'ganon', InsideGanonCastle: 'ganon'};
-let ATLAS = null, PROJ = null, atlasLoading = false, atlasPins = [], mapViewState = null;
+let ATLAS = null, PROJ = null, GS_BITS = null, atlasLoading = false, atlasPins = [], mapViewState = null;
 function catName(c) { return LANG === 'zh' ? (CAT_ZH[c] || c) : ((ATLAS && (ATLAS.categories.find(x => x.key === c) || {}).name) || c); }
 function placeName(p) { return LANG === 'zh' ? (PLACE_ZH[p.id] || p.name) : p.name; }
 function reqName(k) {
@@ -464,7 +470,7 @@ function projectToPlaceMap(sceneKey, place, mapId, x, z) {
   }
   return {x: 0.5, y: 0.5};
 }
-const FLAG_CAT = {gold_skulltula: ['gs'], heart_pieces: ['heart'], soft_soil: ['bean']};
+const FLAG_CAT = {heart_pieces: ['heart'], soft_soil: ['bean']};
 function learnedFlagMap() {
   const m = {};
   if (S && S.collectible_map) for (const r of S.collectible_map) m[r.group_name + ':' + r.bit] = r.item_id;
@@ -473,6 +479,12 @@ function learnedFlagMap() {
 function flagBitItems() {
   const out = new Set(); const cm = learnedFlagMap(); const fb = (S && S.flag_bits) || {};
   for (const g in fb) for (const b of fb[g]) { const id = cm[g + ':' + b]; if (id) out.add(id); }
+  // Gold Skulltula: complete 100-entry bit -> Ocarina Atlas item map recovered from the
+  // game's 1.1.1 rodata hash table (0x2c4230..0x2c4548) + Clawshot's GS catalog.
+  if (GS_BITS && Array.isArray(GS_BITS.entries)) for (const b of (fb.gold_skulltula || [])) {
+    const e = GS_BITS.entries[b];
+    if (e && e.item) out.add(e.item);
+  }
   return out;
 }
 let flagLearnBusy = false;
@@ -617,9 +629,10 @@ function computeLiveInfo(showEra) {
 function ensureAtlas() {
   if (ATLAS || atlasLoading) return;
   atlasLoading = true;
-  Promise.all([fetch('/atlas.json', {cache: 'no-store'}), fetch('/atlas/projection.json', {cache: 'no-store'})])
-    .then(rs => Promise.all([rs[0].json(), rs[1].json()]))
-    .then(arr => { ATLAS = arr[0]; PROJ = arr[1]; atlasLoading = false; render(); })
+  Promise.all([fetch('/atlas.json', {cache: 'no-store'}), fetch('/atlas/projection.json', {cache: 'no-store'}),
+    fetch('/atlas/gs_bits.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)])
+    .then(rs => Promise.all([rs[0].json(), rs[1].json(), rs[2]]))
+    .then(arr => { ATLAS = arr[0]; PROJ = arr[1]; GS_BITS = arr[2]; atlasLoading = false; render(); })
     .catch(() => { atlasLoading = false; });
 }
 let HALL_ENEMIES = null, hallLoading = false;
@@ -676,7 +689,11 @@ function viewAtlas(v) {
   const pstat = placeDoneStat(place.id);
   const maps = place.maps || [];
   let mapId = ui.atlasMap;
-  if (!maps.some(m => m.id === mapId)) mapId = (live0 && live0.place.id === place.id ? live0.mapId : null) || place.startMap || (maps[0] && maps[0].id) || 'principal';
+  if (!maps.some(m => m.id === mapId)) {
+    const liveMapId = (live0 && live0.place.id === place.id) ? live0.mapId : null;
+    const mapWithItems = maps.find(m => placeItems.some(it => it.at && it.at.map === m.id));
+    mapId = liveMapId || (mapWithItems && mapWithItems.id) || place.startMap || (maps[0] && maps[0].id) || 'principal';
+  }
   const mapMeta = maps.find(m => m.id === mapId) || null;
   const mapItems = placeItems.filter(it => !it.at || !it.at.map || it.at.map === mapId);
   const items = mapItems.filter(it => (cat === 'all' || it.cat === cat) && ageOk(it) && (!only || !done.has(it.id)));
