@@ -380,7 +380,7 @@ const STAGE_TO_PLACE = {KokiriForest: 'kokiri', DekuTree: 'deku', LostWoods: 'pe
   LakeHylia: 'lago', GerudoValley: 'valle', GerudoFortress: 'fortaleza', HauntedWasteland: 'desierto', DesertColossus: 'coloso',
   Dodongo: 'dodongos', JabuJabu: 'jabu', ForestTemple: 'bosque', FireTemple: 'fuego', WaterTemple: 'agua', ShadowTemple: 'sombra',
   SpiritTemple: 'espiritu', BottomOfTheWell: 'pozo', IceCavern: 'hielo', GerudoTrainingGround: 'gerudo', GanonCastle: 'ganon', InsideGanonCastle: 'ganon'};
-let ATLAS = null, PROJ = null, GS_BITS = null, atlasLoading = false, atlasPins = [], mapViewState = null;
+let ATLAS = null, PROJ = null, GS_BITS = null, HEART_BITS = null, atlasLoading = false, atlasPins = [], mapViewState = null;
 function catName(c) { return LANG === 'zh' ? (CAT_ZH[c] || c) : ((ATLAS && (ATLAS.categories.find(x => x.key === c) || {}).name) || c); }
 function placeName(p) { return LANG === 'zh' ? (PLACE_ZH[p.id] || p.name) : p.name; }
 function reqName(k) {
@@ -474,7 +474,7 @@ function projectToPlaceMap(sceneKey, place, mapId, x, z) {
   }
   return {x: 0.5, y: 0.5};
 }
-const FLAG_CAT = {heart_pieces: ['heart'], soft_soil: ['bean']};
+const FLAG_CAT = {soft_soil: ['bean']};
 function learnedFlagMap() {
   const m = {};
   if (S && S.collectible_map) for (const r of S.collectible_map) m[r.group_name + ':' + r.bit] = r.item_id;
@@ -487,6 +487,11 @@ function flagBitItems() {
   // game's 1.1.1 rodata hash table (0x2c4230..0x2c4548) + Clawshot's GS catalog.
   if (GS_BITS && Array.isArray(GS_BITS.entries)) for (const b of (fb.gold_skulltula || [])) {
     const e = GS_BITS.entries[b];
+    if (e && e.item) out.add(e.item);
+  }
+  // Heart pieces: protocol bits = NUP MapParam CollectHeartAll first-occurrence order + 4.
+  if (HEART_BITS && Array.isArray(HEART_BITS.entries)) for (const b of (fb.heart_pieces || [])) {
+    const e = HEART_BITS.entries[b];
     if (e && e.item) out.add(e.item);
   }
   return out;
@@ -634,9 +639,10 @@ function ensureAtlas() {
   if (ATLAS || atlasLoading) return;
   atlasLoading = true;
   Promise.all([fetch('/atlas.json', {cache: 'no-store'}), fetch('/atlas/projection.json', {cache: 'no-store'}),
-    fetch('/atlas/gs_bits.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)])
-    .then(rs => Promise.all([rs[0].json(), rs[1].json(), rs[2]]))
-    .then(arr => { ATLAS = arr[0]; PROJ = arr[1]; GS_BITS = arr[2]; atlasLoading = false; render(); })
+    fetch('/atlas/gs_bits.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/atlas/heart_pieces_bits.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)])
+    .then(rs => Promise.all([rs[0].json(), rs[1].json(), rs[2], rs[3]]))
+    .then(arr => { ATLAS = arr[0]; PROJ = arr[1]; GS_BITS = arr[2]; HEART_BITS = arr[3]; atlasLoading = false; render(); })
     .catch(() => { atlasLoading = false; });
 }
 let HALL_ENEMIES = null, hallLoading = false;

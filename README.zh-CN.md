@@ -63,8 +63,9 @@ PC
 - 32 个区域 / 60 张 Ocarina Atlas 的 SVG 矢量地图；184 个收集品（金蜘蛛 100、心之碎片 36、心之容器 8、魔法豆 10、大妖精 6、瓶子 5、妖精情报 19）。
 - 中文 / English 的收集品名称、说明、所需道具、区域、年代、夜间标记；类别筛选、年代筛选、**只看未收集**筛选。
 - 图鉴里也能看到**实时玩家红色朝向箭头 + 金色轨迹**（所选区域/楼层与当前游戏所在一致时）。
-- 已收集状态：手动勾选（`localStorage`）+ 金蜘蛛 100/100 位→图鉴点完整映射 + 其余位图的**自动学习**（见下）。
+- 已收集状态：手动勾选（`localStorage`）+ 金蜘蛛 100/100 与心之碎片 36/36 的位→图鉴点完整映射 + 其余位图的**自动学习**（见下）。
 - 金蜘蛛位图已完整解码：100 个位与 100 只金蜘蛛、Ocarina Atlas 图钉一一对应（见 `server/static/atlas/gs_bits.json`）。
+- 心之碎片 36 位也已解码：位序来自 NUP `MapParam.byml` 的 `CollectHeartAll` 顺序 + 4，并用现有部分存档的 bit 16/21 验证；见 `server/static/atlas/heart_pieces_bits.json`。
 - 迷宫按 Y 坐标自动选楼层，楼层胶囊可手动切换。
 
 **地图 · 实时地图**
@@ -210,11 +211,11 @@ pip install -r server\requirements.txt      # grpcio, msgpack
 - **只支持 OoT 1.1.1（v131072）build `E0F3CCFAF50065AE`**；游戏更新后偏移会失效，需要重新逆向。
 - **不提供游戏文件**：需要自备原版 NUP 并自行打补丁；不同来源/版本的 NUP 哈希对不上时不要用。
 - **协议解析缺口（已知）**：
-  - `update_save_data_flags` 已完整收到（20 组：16 个位图 + 4 个元数据，原始字节保留）。**金蜘蛛位图已完整解码**：100 位 ↔ 100 只金蜘蛛 ↔ 图鉴点，见 `server/static/atlas/gs_bits.json`；其它组仍缺少官方「位序号 → 收集品」表（手动 / 启发式，仅新位变化可学习）。这不是 NUP 补丁造成的：原版与补丁版 `exefs/main` 解压后仅差 36 字节（35 字节端点字符串 + 1 字节 TLS 开关，`text` 段完全相同）。
+  - `update_save_data_flags` 已完整收到（20 组：16 个位图 + 4 个元数据，原始字节保留）。**金蜘蛛与心之碎片位图已完整解码**：100 位 ↔ 100 只金蜘蛛（`gs_bits.json`），36 位 ↔ 36 片心之碎片（`heart_pieces_bits.json`，NUP MapParam CollectHeartAll 顺序 + 4）；其它组仍缺少官方「位序号 → 收集品」表（手动 / 启发式，仅新位变化可学习）。这不是 NUP 补丁造成的：原版与补丁版 `exefs/main` 解压后仅差 36 字节（35 字节端点字符串 + 1 字节 TLS 开关，`text` 段完全相同）。
   - `Ugcstore.GetDocument games/2/services/dailyReport/users/0000000000000001` 目前回 **404**：本地服务器没有 `dailyReport` 文档（可能对应今日记录 / 截图数据），这部分尚未实现。
   - 未知请求现在会记入 `events`：`appconfig ... (UNKNOWN)`、`GetDocument ... (MISSING -> 404)`、`http-404`、`not answered`、`game message`；如果出现，就说明还有接口或消息未实现。
   - 金蜘蛛位序来自 1.1.1 `main` rodata 的 100 项 64 位 actor-hash 表（`0x2C4230`–`0x2C4548`），再与 Clawshot 的金蜘蛛普查表、存档 `Bool64bitKey` 集合对照验证；Ocarina Atlas（AGPL-3.0）与 Ocarina Journal（GPL-3.0）仍是其它收集品的参考。
-- **部分存档解析**：`slot_NN/progress.sav` 是 TotK 风格的 game-data 容器（头部 + 哈希/类型表 + 数据区）。解析后确认了金蜘蛛状态：`PouchData.Item_Token_Gold.StockNum = 6`，且 6 个激活的 `Bool64bitKey` 与游戏中金蜘蛛 actor hash 匹配。因此金蜘蛛已可全自动识别；其余类别仍以手动 / 启发式为主：
+- **部分存档解析**：`slot_NN/progress.sav` 是 TotK 风格的 game-data 容器（头部 + 哈希/类型表 + 数据区）。解析后确认了金蜘蛛状态：`PouchData.Item_Token_Gold.StockNum = 6`，且 6 个激活的 `Bool64bitKey` 与游戏中金蜘蛛 actor hash 匹配。因此金蜘蛛与心之碎片已可全自动识别；心之容器、大妖精、魔法豆、瓶子、妖精思绪的存档侧映射已生成到 `server/static/atlas/collectible_save_map.json`（待存档导入）；其余类别仍以手动 / 启发式为主：
   - 自动学习只覆盖 `heart_pieces → heart`、`soft_soil → bean`，且只在更新后发生的**新位变化**上工作；
   - 这些旧位没有位置记录，仍只能手动勾；
   - 学习是启发式（位置最近且足够唯一），不保证 100% 正确。
