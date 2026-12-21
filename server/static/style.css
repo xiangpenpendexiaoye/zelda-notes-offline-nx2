@@ -239,3 +239,107 @@ img.thumb{width:100%;border-radius:6px;display:block;border:1px solid var(--gold
   .map-left{position:sticky;top:56px;min-width:0}
   .map-right{min-width:0}
 }
+
+
+/* ============================================================
+   Map page — warm Ocarina of Time theme (based on official app screenshots)
+   ============================================================ */
+body[data-route="map"]{
+  --gold:#bf9b46; --gold-l:#ffe7cb; --gold-d:#7b5324; --parch:#f1e4b8; --parch-d:#d8c28a; --ink:#3a2410;
+  --cream:#f6e8c6; --dim:#c8b386; --line:rgba(191,155,70,.32); --line2:rgba(255,231,203,.55);
+  color:#f6e8c6;
+  background-color:#171009;
+  background-image:linear-gradient(180deg,rgba(28,20,12,.55),rgba(14,10,6,.86)),url("/assets/zeldanotes/bg_oot_black_pattern.png");
+  background-size:auto,304px 304px;
+  background-position:center,center;
+  background-attachment:fixed;
+  background-repeat:no-repeat,repeat;
+}
+body[data-route="map"] .sub-header{background:linear-gradient(180deg,#3b2a17 0%,#25180c 100%);border-bottom:1px solid rgba(191,155,70,.5);color:#ffe7cb;box-shadow:0 2px 14px rgba(0,0,0,.55)}
+body[data-route="map"] .back,body[data-route="map"] .header-opt{color:#ffe7cb}
+body[data-route="map"] .conn{color:#c9b58d}
+body[data-route="map"] .view-icon{display:none}
+body[data-route="map"] #view{padding-bottom:98px}
+body[data-route="map"] .tabs{background:rgba(21,15,9,.88);border:1px solid rgba(191,155,70,.42);border-radius:14px;padding:3px;box-shadow:inset 0 0 18px rgba(0,0,0,.45);margin:10px 0 12px}
+body[data-route="map"] .tab{color:#bfaa7d;padding:10px 6px;border-radius:11px;border-bottom:0;font-size:12px;letter-spacing:.2px}
+body[data-route="map"] .tab.on{color:#23160a;background:linear-gradient(180deg,#eed38b,#c09a48);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body[data-route="map"] .card{background:linear-gradient(180deg,rgba(56,42,25,.93),rgba(28,20,12,.96));border:1px solid rgba(191,155,70,.4);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,231,203,.08);color:#f6e8c6}
+body[data-route="map"] .card.parchment{background:linear-gradient(160deg,#f3e4b6,#d7c187);border:2px solid #8a6a2f;color:#36220e;box-shadow:inset 0 0 28px rgba(120,80,20,.22);border-radius:12px}
+body[data-route="map"] .pill{background:rgba(191,155,70,.12);border-color:rgba(191,155,70,.42);color:#f1dfb5}
+body[data-route="map"] .pill.gold{background:rgba(191,155,70,.28);border-color:#d2b062;color:#fff3d8}
+body[data-route="map"] .label{color:#c8b386}
+body[data-route="map"] .tiny,body[data-route="map"] .note{color:#c2ad82}
+body[data-route="map"] .item{color:#ead9b4;border-bottom-color:rgba(191,155,70,.17)}
+body[data-route="map"] .big{color:#ffe7cb}
+body[data-route="map"] .kind{color:#f1d694}
+body[data-route="map"] select.sel{background:#1a120b;color:#ffe7cb;border:1px solid rgba(191,155,70,.55);padding:7px 9px;border-radius:8px}
+body[data-route="map"] .btn.primary{background:linear-gradient(180deg,#eed38b,#c09a48);color:#24170a;border:1px solid #ffe7cb;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+body[data-route="map"] .btn.dark{background:rgba(191,155,70,.14);border:1px solid rgba(191,155,70,.55);color:#ffe7cb}
+body[data-route="map"] .map-right .btn.primary{background:url("/assets/zeldanotes/btn_oot_primary.png") center/100% 100% no-repeat;color:#ffe7cb;border:0;border-radius:3px;padding:10px 18px;min-width:96px;text-shadow:0 1px 3px #000;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+body[data-route="map"] .bar{background:rgba(191,155,70,.16)}
+body[data-route="map"] .bar i{background:linear-gradient(90deg,#8b6226,#e4c16f)}
+
+body[data-route="map"] .areahead{align-items:center;margin:2px 2px 10px;gap:10px}
+body[data-route="map"] h2.area{font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:#f7dfa7;border-bottom:1px solid rgba(191,155,70,.55);padding-bottom:8px;position:relative;text-shadow:0 1px 2px #000;letter-spacing:.2px}
+body[data-route="map"] h2.area::after{content:"";position:absolute;left:0;bottom:-3px;width:52px;height:2px;background:linear-gradient(90deg,#e5c574,rgba(191,155,70,0))}
+.area-pct{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;flex:0 0 auto}
+.area-pct b{font-family:Georgia,"Times New Roman",serif;font-size:28px;color:#fff3d8;font-weight:700;text-shadow:0 1px 2px #000}
+.area-pct span{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#c7b083;margin-top:2px;white-space:nowrap}
+.area-head-right{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+
+body[data-route="map"] .map-control-card{padding:12px 12px 11px}
+.map-area-row{margin-top:9px}
+.map-area-row select{flex:1;min-width:0}
+.atlas-filters{margin-top:1px}
+.atlas-filter-row{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.atlas-filter-row .segmented{flex:1;min-width:180px;margin:0}
+.segmented{display:flex;border:1px solid rgba(191,155,70,.45);border-radius:10px;overflow:hidden;background:rgba(15,10,6,.55);width:100%}
+.segbtn{flex:1;text-align:center;padding:9px 4px;font-size:12px;color:#c8b386;cursor:pointer;border-right:1px solid rgba(191,155,70,.25);user-select:none;white-space:nowrap}
+.segbtn:last-child{border-right:0}
+.segbtn.on{background:linear-gradient(180deg,#eed38b,#c09a48);color:#24170a;font-weight:700}
+
+body[data-route="map"] .mapwrap{border:2px solid #8c6a2f;border-radius:14px;background:#e7d6a4;box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 0 28px rgba(108,64,20,.18);margin-bottom:10px}
+body[data-route="map"] .mapwrap.atlasmap{background:linear-gradient(160deg,#ede0b5,#d7c187)}
+body[data-route="map"] .mapwrap.atlasmap::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;box-shadow:inset 0 0 36px rgba(90,56,18,.2);background:radial-gradient(ellipse at 50% 45%,rgba(255,247,210,0) 52%,rgba(96,62,24,.16) 100%)}
+body[data-route="map"] .atlasmap canvas{cursor:crosshair}
+body[data-route="map"] .mapbtns{z-index:3}
+body[data-route="map"] .mapbtn{width:40px;height:40px;border:2px solid #e5c574;background:linear-gradient(180deg,rgba(55,40,24,.97),rgba(24,17,10,.99));color:#ffe7cb;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.45)}
+body[data-route="map"] .mapbtn.on{background:linear-gradient(180deg,#eed38b,#c09a48);color:#23160a;border-color:#ffe7cb}
+body[data-route="map"] .mapbtn.filter{font-size:20px;line-height:1}
+body[data-route="map"] .erapill{background:rgba(27,19,11,.93);border-color:#d2b062;color:#ffe7cb}
+body[data-route="map"] .map-right .card{box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,231,203,.07)}
+
+/* overall completion pill + area completion sheet */
+.overall-pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:inline-flex;align-items:center;gap:9px;padding:11px 28px;border-radius:999px;border:2px solid #d2b062;background:linear-gradient(180deg,rgba(62,47,29,.97),rgba(28,20,12,.98));color:#fff3d8;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,231,203,.16);white-space:nowrap}
+.overall-pill b{font-family:Georgia,"Times New Roman",serif;font-size:17px;color:#ffe7cb}
+.overall-pill .op-chev{font-size:17px;line-height:1;color:#ffd9ae}
+.overall-pill:active{transform:translateX(-50%) translateY(1px)}
+.map-sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(7,5,3,.66);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center}
+.map-sheet{width:min(560px,100%);max-height:90vh;overflow:auto;background-color:#231a0e;background-image:linear-gradient(180deg,rgba(54,41,24,.96),rgba(24,17,10,.99)),url("/assets/zeldanotes/bg_oot_black_pattern.png");background-size:auto,304px 304px;background-repeat:no-repeat,repeat;border:1px solid rgba(191,155,70,.52);border-bottom:0;border-radius:20px 20px 0 0;padding:0 14px 16px;box-shadow:0 -10px 40px rgba(0,0,0,.6);color:#f6e8c6}
+.sheet-grip{width:42px;height:4px;border-radius:2px;background:rgba(255,231,203,.45);margin:10px auto 4px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 12px;border-bottom:1px solid rgba(191,155,70,.35);font-size:15px;color:#ffe7cb}
+.sheet-chev,.sheet-x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(191,155,70,.5);background:rgba(15,10,6,.6);color:#ffe7cb;font-size:16px;display:grid;place-items:center;cursor:pointer;font-family:inherit;line-height:1}
+.sheet-x{font-size:13px}
+.overall-big{text-align:center;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:64px;line-height:1.12;color:#fff7e4;margin:16px 0 2px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.overall-big span{font-size:32px;margin-left:4px;color:#f1dfb5}
+.sheet-orn{display:flex;align-items:center;gap:10px;justify-content:center;font-size:11px;letter-spacing:.6px;color:#d8c69c;margin:6px 0 10px}
+.sheet-orn::before,.sheet-orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(191,155,70,.45),transparent)}
+.sheet-area-list{padding:0 2px 4px}
+.area-row{padding:9px 4px 8px;border-bottom:1px solid rgba(191,155,70,.16)}
+.area-row-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.area-row .an{font-weight:700;font-size:14px;color:#f5e2b9}
+.area-row .ap{font-family:Georgia,"Times New Roman",serif;font-size:20px;color:#ffe7cb}
+.area-row .abar{height:3px;border-radius:2px;background:rgba(191,155,70,.15);overflow:hidden;margin-top:4px}
+.area-row .abar i{display:block;height:100%;background:linear-gradient(90deg,#8b6226,#e4c16f)}
+.area-row .ar-sub{font-size:10px;color:#b09a70;margin-top:2px}
+.sheet-note{font-size:10px;color:#a9956e;text-align:center;padding:8px 6px 10px;line-height:1.5}
+.sheet-close-btn{display:block;width:100%;border:1px solid rgba(191,155,70,.75);border-radius:4px;background:rgba(18,12,7,.6);color:#f6e8c6;font-size:14px;font-weight:600;padding:12px;cursor:pointer;font-family:inherit;margin-top:4px}
+body.map-sheet-open{overflow:hidden}
+@media(max-width:420px){
+  .overall-pill{padding:10px 22px;font-size:13px;bottom:14px}
+  .overall-pill b{font-size:16px}
+  body[data-route="map"] h2.area{font-size:21px}
+  .area-pct b{font-size:25px}
+  .area-pct span{font-size:8px}
+  .map-sheet{padding-left:11px;padding-right:11px}
+}

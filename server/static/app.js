@@ -18,6 +18,8 @@ const STR = {
     atlas_all: 'All', atlas_only: 'Uncollected only', atlas_place: 'Area', atlas_age_any: 'Any age', atlas_items_n: '{n} items', atlas_mark: 'Mark collected',
     atlas_marked: 'Collected ✓', atlas_requirements: 'Requirements', atlas_night: 'Night only', atlas_tap: 'Tap a pin on the map to see details',
     atlas_source: 'Collectible names, coordinates and descriptions: Ocarina Atlas (AGPL-3.0), for the local atlas only.',
+    overall_completion: 'Overall completion', area_completion_list: 'Area completion', region_completion: 'Region completion', close: 'Close', filters: 'Filters',
+    area_sheet_note: 'Area percentages are calculated from collectibles tracked in the local atlas.',
     gossip_tab_cards: 'Rumours', gossip_tab_all: 'All 100', rumor_n: 'Rumor {n}', points_n: '+{n}P',
     found_btn: 'Found!', found_done: 'Found ✓', prev: '‹ Prev', next: 'Next ›',
     gossip_card_note: 'Find the place in game, then tap Found! (saved locally)', gossip_found_n: '{n}/100 found',
@@ -97,6 +99,8 @@ const STR = {
     atlas_all: '全部', atlas_only: '只看未收集', atlas_place: '区域', atlas_age_any: '不限年龄', atlas_items_n: '{n} 个收集品', atlas_mark: '标记已收集',
     atlas_marked: '已收集 ✓', atlas_requirements: '所需道具', atlas_night: '仅夜间', atlas_tap: '点一下图上的标记查看详情',
     atlas_source: '收集品名称、坐标与说明来自 Ocarina Atlas（AGPL-3.0），仅用于本地图鉴。',
+    overall_completion: '整体达成率', area_completion_list: '各个区域的达成率', region_completion: '区域达成率', close: '关闭', filters: '筛选',
+    area_sheet_note: '区域百分比按本地图鉴中已标记的收集品计算。',
     gossip_tab_cards: '传闻', gossip_tab_all: '全部 100', rumor_n: '传闻 {n}', points_n: '+{n}P',
     found_btn: '找到了！', found_done: '已发现 ✓', prev: '‹ 上一则', next: '下一则 ›',
     gossip_card_note: '在游戏里找到该地点后点“找到了！”（本地记录）', gossip_found_n: '已发现 {n}/100',
@@ -209,7 +213,7 @@ function bitsOfHex(hex) {
   return out;
 }
 function completionPct() {
-  const g = [['gold_skulltula', 100], ['heart_pieces', 36], ['treasure_box', 184], ['defeated_enemy', 79]];
+  const g = [['gold_skulltula', 100], ['heart_pieces', 36], ['treasure_box', 184], ['defeated_enemy', 128]];
   let sum = 0, n = 0;
   for (const [k, tot] of g) if (flagObj(k)) { sum += clamp01(flagSet(k) / tot); n++; }
   return n ? Math.round(sum / n * 100) : 0;
@@ -510,7 +514,51 @@ async function learnFlagMaps() {
 }
 function mapImageUrl(mapObj) {
   if (!mapObj || !mapObj.image) return null;
-  return '/atlas/maps/' + mapObj.image.split('/').pop();
+  return '/atlas/maps_paper/' + mapObj.image.split('/').pop();
+}
+function atlasDoneSet() {
+  const done = new Set();
+  try { (JSON.parse(localStorage.getItem('zn_atlas_done') || '[]')).forEach(x => done.add(x)); } catch (e) {}
+  try { for (const id of flagBitItems()) done.add(id); } catch (e) {}
+  return done;
+}
+function placeDoneStat(placeId) {
+  if (!ATLAS) return {done: 0, total: 0, pct: 0};
+  const items = ATLAS.items.filter(it => it.place === placeId);
+  const done = atlasDoneSet();
+  const n = items.reduce((a, it) => a + (done.has(it.id) ? 1 : 0), 0);
+  return {done: n, total: items.length, pct: items.length ? Math.round(n / items.length * 100) : 0};
+}
+function overallAreaRowsHtml() {
+  if (!ATLAS) return '<div class="note">' + esc(t('atlas_loading')) + '</div>';
+  const done = atlasDoneSet();
+  const rows = ATLAS.places.map(p => {
+    const its = ATLAS.items.filter(it => it.place === p.id);
+    const n = its.reduce((a, it) => a + (done.has(it.id) ? 1 : 0), 0);
+    return {p: p, n: n, total: its.length, pct: its.length ? Math.round(n / its.length * 100) : 0};
+  }).sort((a, b) => (b.pct - a.pct) || (b.n - a.n) || placeName(a.p).localeCompare(placeName(b.p)));
+  return rows.map(r => '<div class="area-row"><div class="area-row-main"><span class="an">' + esc(placeName(r.p)) + '</span><span class="ap">' + r.pct + '%</span></div>' +
+    '<div class="abar"><i style="width:' + r.pct + '%"></i></div>' + (r.total ? '<div class="ar-sub">' + esc(tf('collected_of', {s: r.n, t: r.total})) + '</div>' : '') + '</div>').join('');
+}
+function overallPillHtml() {
+  return '<button class="overall-pill" data-overall-open><span class="op-chev">⌃</span><span>' + t('overall_completion') + ' <b>' + completionPct() + '%</b></span></button>';
+}
+function overallSheetHtml() {
+  if (!ui.overallOpen) return '';
+  return '<div class="map-sheet-bg" data-overall-bg><div class="map-sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-head"><button class="sheet-chev" data-overall-close aria-label="' + esc(t('close')) + '">⌄</button><b>' + t('overall_completion') + '</b><button class="sheet-x" data-overall-close aria-label="' + esc(t('close')) + '">✕</button></div>' +
+    '<div class="overall-big">' + completionPct() + '<span>%</span></div>' +
+    '<div class="sheet-orn"><span>' + t('area_completion_list') + '</span></div>' +
+    '<div class="sheet-area-list">' + overallAreaRowsHtml() + '</div>' +
+    '<div class="sheet-note">' + esc(t('area_sheet_note')) + '</div>' +
+    '<button class="sheet-close-btn" data-overall-close>' + t('close') + '</button>' +
+    '</div></div>';
+}
+function bindOverall(v) {
+  v.querySelectorAll('[data-overall-open]').forEach(b => b.addEventListener('click', () => { ui.overallOpen = true; render(); }));
+  const bg = v.querySelector('.map-sheet-bg');
+  if (bg) bg.addEventListener('click', ev => { if (ev.target === bg || ev.target.closest('[data-overall-close]')) { ui.overallOpen = false; render(); } });
 }
 function drawLiveOverlay(c, pts, cur, deg, showTrail, clear) {
   if (!c) return;
@@ -521,16 +569,16 @@ function drawLiveOverlay(c, pts, cur, deg, showTrail, clear) {
   if (showTrail !== false && pts && pts.length > 1) {
     const drawPath = () => { ctx.beginPath(); ctx.moveTo(pts[0].x * w, pts[0].y * h); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * w, pts[i].y * h); ctx.stroke(); };
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(20,12,4,.55)'; drawPath();
-    ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,214,110,.95)'; drawPath();
-    ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(pts[0].x * w, pts[0].y * h, 3.2, 0, 7); ctx.fill();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(58,33,10,.55)'; drawPath();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#ff7f55'; drawPath();
+    ctx.fillStyle = '#ffe7cb'; ctx.beginPath(); ctx.arc(pts[0].x * w, pts[0].y * h, 3.2, 0, 7); ctx.fill();
   }
   if (cur) {
     const x = cur.x * w, y = cur.y * h;
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = 'rgba(230,64,42,.25)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = 'rgba(214,58,32,.22)'; ctx.fill();
     ctx.save(); ctx.translate(x, y); ctx.rotate((deg || 0) * Math.PI / 180);
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8.5, 9); ctx.lineTo(0, 5); ctx.lineTo(-8.5, 9); ctx.closePath();
-    ctx.fillStyle = '#e6402a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff3d0'; ctx.stroke();
+    ctx.fillStyle = '#d63a20'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff3d0'; ctx.stroke();
     ctx.restore();
   }
 }
@@ -601,9 +649,14 @@ function drawAtlas(c, items, done, selId, placeLabel, hasBg) {
     if (!it.at) continue;
     const x = (it.at.x || 0) * w, y = (it.at.y || 0) * h;
     const dn = done.has(it.id);
-    ctx.beginPath(); ctx.arc(x, y, dn ? 5 : 6, 0, 7); ctx.fillStyle = dn ? '#e9bd66' : (CAT_COLOR[it.cat] || '#888'); ctx.fill();
-    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(30,20,10,.75)'; ctx.stroke();
-    if (it.id === selId) { ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.lineWidth = 2.2; ctx.strokeStyle = '#1a1008'; ctx.stroke(); }
+    const col = dn ? '#d9b464' : (CAT_COLOR[it.cat] || '#888');
+    if (it.id === selId) {
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = 'rgba(255,231,203,.3)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = '#3a2410'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(x, y, 8.2, 0, 7); ctx.fillStyle = 'rgba(42,26,10,.9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 6.8, 0, 7); ctx.fillStyle = col; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 6.1, 0, 7); ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(255,243,208,.92)'; ctx.stroke();
     if (dn) { ctx.fillStyle = '#2a1a0c'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✓', x, y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
     atlasPins.push({id: it.id, x, y});
   }
@@ -611,15 +664,16 @@ function drawAtlas(c, items, done, selId, placeLabel, hasBg) {
 }
 function viewAtlas(v) {
   if (!ATLAS || !PROJ) { mapViewState = null; ensureAtlas(); v.innerHTML = mapTabs() + '<div class="card"><div class="note">' + t('atlas_loading') + '</div></div>'; return; }
-  const done = new Set(); try { (JSON.parse(localStorage.getItem('zn_atlas_done') || '[]')).forEach(x => done.add(x)); } catch (e) {}
-  try { for (const id of flagBitItems()) done.add(id); } catch (e) {}
+  const done = atlasDoneSet();
   const live0 = computeLiveInfo(null);
   const curPlace = live0 ? live0.place.id : placeForStage((S && S.map && S.map.stage_id) || '');
   const placeId = ui.atlasPlace || curPlace || 'kokiri';
   const place = ATLAS.places.find(p => p.id === placeId) || ATLAS.places[0];
   const cat = ui.atlasCat || 'all'; const age = ui.atlasAge || 'all'; const only = !!ui.atlasOnly;
+  const filtersOpen = ui.atlasFilters === true;
   const ageOk = it => age === 'all' || (age === 'child' ? (it.age === 'child' || it.age === 'both' || !it.age) : (it.age === 'adult' || it.age === 'both' || !it.age));
   const placeItems = ATLAS.items.filter(it => it.place === place.id);
+  const pstat = placeDoneStat(place.id);
   const maps = place.maps || [];
   let mapId = ui.atlasMap;
   if (!maps.some(m => m.id === mapId)) mapId = (live0 && live0.place.id === place.id ? live0.mapId : null) || place.startMap || (maps[0] && maps[0].id) || 'principal';
@@ -630,10 +684,10 @@ function viewAtlas(v) {
   if (!sel) sel = items[0] || null;
   const placeOpts = ATLAS.places.map(p => '<option value="' + p.id + '"' + (p.id === place.id ? ' selected' : '') + '>' + esc(placeName(p)) + '</option>').join('');
   const catChips = ['all'].concat(ATLAS.categories.map(c => c.key)).map(k => '<span class="pill ' + (cat === k ? 'gold' : '') + '" data-atlas-cat="' + k + '">' + (k === 'all' ? t('atlas_all') : esc(catName(k))) + ' ' + (k === 'all' ? mapItems.length : mapItems.filter(i => i.cat === k).length) + '</span>').join('');
-  const ageChips = [['all', t('atlas_age_any')], ['child', t('child')], ['adult', t('adult')]].map(([k, l]) => '<span class="pill ' + (age === k ? 'gold' : '') + '" data-atlas-age="' + k + '">' + l + '</span>').join('');
+  const ageChips = '<div class="segmented age-seg">' + [['all', t('atlas_age_any')], ['child', t('child')], ['adult', t('adult')]].map(([k, l]) => '<span class="segbtn ' + (age === k ? 'on' : '') + '" data-atlas-age="' + k + '">' + l + '</span>').join('') + '</div>';
   const onlyChip = '<span class="pill ' + (only ? 'gold' : '') + '" data-atlas-only="1">' + t('atlas_only') + '</span>';
   const mapChips = maps.length > 1 ? '<div class="chiprow" style="margin-top:4px">' + maps.map(m => '<span class="pill ' + (m.id === mapId ? 'gold' : '') + '" data-atlas-map="' + m.id + '">' + esc(atlasMapLabel(m)) + '</span>').join('') + '</div>' : '';
-  const bg = mapMeta && mapMeta.image ? '/atlas/maps/' + mapMeta.image.split('/').pop() : null;
+  const bg = mapMeta && mapMeta.image ? '/atlas/maps_paper/' + mapMeta.image.split('/').pop() : null;
   const bgAspect = (mapMeta && mapMeta.aspect) ? mapMeta.aspect : 1.8;
   const liveOnMap = (live0 && live0.place.id === place.id && live0.mapId === mapId) ? live0 : null;
   mapViewState = {kind: 'atlas', stage: (S && S.map && S.map.stage_id) || '', placeId: place.id, mapId: mapId, items: items, done: done, selId: sel && sel.id, placeLabel: placeName(place), hasBg: !!bg, liveDrawn: !!liveOnMap, autoN: flagBitItems().size};
@@ -649,19 +703,22 @@ function viewAtlas(v) {
   }
   v.innerHTML = mapTabs() +
     '<div class="map-layout"><div class="map-left">' +
-    '<div class="card"><div class="row sp"><b>' + t('map_atlas') + '</b><span class="pill gold">' + esc(tf('atlas_tracked', {n: done.size})) + '</span></div>' +
-    '<div class="row" style="margin-top:8px"><span class="label">' + t('atlas_place') + '</span><select id="atlasPlace" class="sel">' + placeOpts + '</select></div>' +
-    '<div class="chiprow" style="margin-top:6px">' + catChips + '</div>' +
-    '<div class="chiprow" style="margin-top:2px">' + ageChips + onlyChip + '</div>' + mapChips + '</div>' +
+    '<div class="areahead"><div><div class="label">' + t('map_atlas') + '</div><h2 class="area">' + esc(placeName(place)) + '</h2></div>' +
+      '<div class="area-pct"><b>' + pstat.pct + '%</b><span>' + t('region_completion') + '</span></div></div>' +
+    '<div class="card map-control-card"><div class="row sp"><b>' + t('map_atlas') + '</b><span class="pill gold">' + esc(tf('atlas_tracked', {n: done.size})) + '</span></div>' +
+    '<div class="row map-area-row"><span class="label">' + t('atlas_place') + '</span><select id="atlasPlace" class="sel">' + placeOpts + '</select></div>' +
+    '<div class="atlas-filters"' + (filtersOpen ? '' : ' style="display:none"') + '><div class="chiprow" style="margin-top:7px">' + catChips + '</div>' +
+    '<div class="atlas-filter-row">' + ageChips + onlyChip + '</div>' + mapChips + '</div></div>' +
     '<div class="mapwrap atlasmap' + (bg ? '' : ' parchment') + '" style="aspect-ratio:' + bgAspect + ';--ar:' + bgAspect + '">' +
       (bg ? '<img class="atlas-bg" src="' + bg + '" alt="">' : '') +
-      '<canvas id="atlasCanvas"></canvas></div>' +
+      '<canvas id="atlasCanvas"></canvas>' +
+      '<div class="mapbtns"><button class="mapbtn filter ' + (filtersOpen ? 'on' : '') + '" data-atlas-filters="1" title="' + esc(t('filters')) + '" aria-label="' + esc(t('filters')) + '">☰</button></div></div>' +
     '</div><div class="map-right">' +
-    '<div class="tiny" style="margin:0 2px 8px">' + t('atlas_tap') + '</div>' + detail +
+    '<div class="tiny map-hint" style="margin:0 2px 8px">' + t('atlas_tap') + '</div>' + detail +
     '<div class="card"><b>' + esc(tf('atlas_items_n', {n: items.length})) + '</b>' +
     items.map(it => '<div class="item row sp" data-atlas-pick="' + it.id + '" style="cursor:pointer"><span>' + (done.has(it.id) ? '✓ ' : '') + esc(atlasItemName(it)) + '</span><span class="tiny">' + esc(catName(it.cat)) + '</span></div>').join('') + '</div>' +
     '<div class="tiny" style="margin:4px 2px">' + t('atlas_source') + '</div>' +
-    '</div></div>';
+    '</div></div>' + overallPillHtml() + overallSheetHtml();
   const cv = $('#atlasCanvas');
   if (cv) {
     drawAtlas(cv, items, done, sel && sel.id, placeName(place), !!bg);
@@ -678,12 +735,14 @@ function viewAtlas(v) {
   v.querySelectorAll('[data-atlas-age]').forEach(b => b.addEventListener('click', () => { ui.atlasAge = b.dataset.atlasAge; ui.atlasSel = null; render(); }));
   v.querySelectorAll('[data-atlas-only]').forEach(b => b.addEventListener('click', () => { ui.atlasOnly = !ui.atlasOnly; ui.atlasSel = null; render(); }));
   v.querySelectorAll('[data-atlas-map]').forEach(b => b.addEventListener('click', () => { ui.atlasMap = b.dataset.atlasMap; ui.atlasSel = null; render(); }));
+  v.querySelectorAll('[data-atlas-filters]').forEach(b => b.addEventListener('click', () => { ui.atlasFilters = !(ui.atlasFilters === true); render(); }));
   v.querySelectorAll('[data-atlas-pick]').forEach(b => b.addEventListener('click', () => { ui.atlasSel = b.dataset.atlasPick; render(); }));
   v.querySelectorAll('[data-atlas-toggle]').forEach(b => b.addEventListener('click', () => {
     const s = new Set(); try { (JSON.parse(localStorage.getItem('zn_atlas_done') || '[]')).forEach(x => s.add(x)); } catch (e) {}
     if (s.has(b.dataset.atlasToggle)) s.delete(b.dataset.atlasToggle); else s.add(b.dataset.atlasToggle);
     localStorage.setItem('zn_atlas_done', JSON.stringify(Array.from(s))); render();
   }));
+  bindOverall(v);
 }
 
 /* ------------------------------------------------------------------ views */
@@ -707,7 +766,7 @@ function viewMap(v) {
   const stages = S && S.stages ? Object.entries(S.stages).sort((a, b) => b[1].last - a[1].last) : [];
   const ev = (S && S.events || []).filter(e => e.kind === 'map sync' && /^stage /.test(e.text)).slice(-6).reverse();
   const deg = Math.atan2(fr[0] || 0, fr[2] || 0) * 180 / Math.PI;
-  const coll = [['gold_skulltula', 100, t('unit_skull')], ['heart_pieces', 36, t('unit_heart')], ['treasure_box', 184, t('unit_chest')], ['defeated_enemy', 79, t('unit_enemies')]];
+  const coll = [['gold_skulltula', 100, t('unit_skull')], ['heart_pieces', 36, t('unit_heart')], ['treasure_box', 184, t('unit_chest')], ['defeated_enemy', 128, t('unit_enemies')]];
   const curEra = m.stage_id ? (m.is_child ? 'child' : 'adult') : null;
   const showEra = ui.mapEra || null;
   const showTrail = ui.mapTrail !== false;
@@ -723,14 +782,16 @@ function viewMap(v) {
   const trailFrac = live ? live.trailFrac : [];
   const mapImg = (mapObj && mapObj.image && curFrac) ? mapImageUrl(mapObj) : null;
   const aspect = mapObj && (mapObj.aspect || (mapObj.viewBox ? mapObj.viewBox[2] / mapObj.viewBox[3] : 1.8));
+  const pstat = place ? placeDoneStat(place.id) : null;
   const mapChips = (place && place.maps && place.maps.length > 1) ? '<div class="chiprow" style="margin:2px 0 6px">' + place.maps.map(mm => '<span class="pill ' + (mm.id === mapId ? 'gold' : '') + '" data-livemap="' + mm.id + '">' + esc(atlasMapLabel(mm)) + '</span>').join('') + '</div>' : '';
   mapViewState = {kind: 'live', stage: m.stage_id || '', placeId: place ? place.id : null, mapId: mapId, hasVector: !!mapImg};
 
   v.innerHTML =
     mapTabs() +
     '<div class="map-layout"><div class="map-left">' +
-    '<div class="areahead"><div><div class="label">' + t('cur_scene') + '</div><h2 class="area">' + esc(stageName(m.stage_id)) + '</h2></div>' +
-    (showEra ? '<span class="pill">' + esc(tf('era_filter', {e: eraLabel})) + '</span>' : '') + '</div>' +
+    '<div class="areahead"><div><div class="label">' + t('cur_scene') + '</div><h2 class="area">' + esc(place ? placeName(place) : stageName(m.stage_id)) + '</h2></div>' +
+    '<div class="area-head-right">' + (showEra ? '<span class="pill">' + esc(tf('era_filter', {e: eraLabel})) + '</span>' : '') +
+      (pstat ? '<div class="area-pct"><b>' + pstat.pct + '%</b><span>' + t('region_completion') + '</span></div>' : '') + '</div></div>' +
     mapChips +
     '<div class="mapwrap ' + (mapImg ? 'atlasmap' : 'parchment') + '"' + (mapImg ? ' style="aspect-ratio:' + aspect + ';--ar:' + aspect + '"' : '') + '>' +
       (mapImg ? '<img class="atlas-bg" src="' + mapImg + '" alt="">' : '') +
@@ -755,7 +816,8 @@ function viewMap(v) {
       '<div class="label">' + [m.stage_id ? (m.is_child ? t('child') : t('adult')) : '', m.stage_id ? (m.is_indoor ? t('indoor') : t('outdoor')) : '', m.stage_id ? t('facing') + ' (' + f2(fr[0]) + ', ' + f2(fr[2]) + ')' : '', m.game_session_id ? t('session') + ' ' + m.game_session_id : '', m.zone_id ? t('zone_label') + ' ' + m.zone_id : ''].filter(Boolean).join(' · ') + '</div></div>' +
     '<div class="card"><div class="row sp"><b>' + t('areas') + '</b><span class="label">' + tf('visited_n', {n: stages.length}) + '</span></div>' +
     (stages.length ? stages.map(([k, o]) => '<div class="item"><span class="kind">' + esc(stageName(k)) + '</span><span class="time">' + esc(tf('visits', {n: o.n, t: fmtT(o.last)})) + '</span></div>').join('') : '<div class="note">' + t('none') + '</div>') + '</div>' +
-    '<div class="card"><b>' + t('recent_changes') + '</b>' + (ev.length ? ev.map(e => '<div class="item"><span class="time">' + esc(fmtT(e.ts)) + '</span>' + esc(eventText(e)) + '</div>').join('') : '<div class="note">' + t('none') + '</div>') + '</div>' + '</div></div>';
+    '<div class="card"><b>' + t('recent_changes') + '</b>' + (ev.length ? ev.map(e => '<div class="item"><span class="time">' + esc(fmtT(e.ts)) + '</span>' + esc(eventText(e)) + '</div>').join('') : '<div class="note">' + t('none') + '</div>') + '</div>' + '</div></div>' +
+    overallPillHtml() + overallSheetHtml();
   const c = $('#mapCanvas');
   if (c) {
     if (mapImg) drawLiveOverlay(c, trailFrac, curFrac, deg, showTrail);
@@ -774,6 +836,7 @@ function viewMap(v) {
   v.querySelectorAll('[data-livemap]').forEach(b => b.addEventListener('click', () => {
     ui.liveMapPlace = place ? place.id : null; ui.liveMapId = b.dataset.livemap; render();
   }));
+  bindOverall(v);
 }
 
 const RUMOR_ICONS = ['🪨', '🕳️', '🐄', '🐸', '🕷️', '🧰', '❤️', '👻', '🧚', '🎶', '🛒', '⏳'];
@@ -1216,6 +1279,7 @@ function render() {
   const v = $('#view'); if (!v) return;
   mapViewState = null;
   document.body.dataset.route = route;
+  document.body.classList.toggle('map-sheet-open', route === 'map' && !!ui.overallOpen);
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   document.title = 'ZELDA NOTES · ' + (LANG === 'zh' ? '时之笛' : 'Ocarina of Time');
   $('#pageTitle').textContent = route === 'home' ? t('titles') : t('tile_' + route);
@@ -1243,7 +1307,7 @@ window.addEventListener('hashchange', () => {
   stopQuizTimers();
   const old = route; route = parseRoute();
   if (route !== 'quiz' && old === 'quiz') quiz = null;
-  if (route === 'map' && old !== 'map') { ui.mapview = 'atlas'; ui.atlasPlace = null; ui.atlasMap = null; ui.atlasSel = null; }
+  if (route === 'map' && old !== 'map') { ui.mapview = 'atlas'; ui.atlasPlace = null; ui.atlasMap = null; ui.atlasSel = null; ui.overallOpen = false; ui.atlasFilters = null; }
   render();
 });
 
