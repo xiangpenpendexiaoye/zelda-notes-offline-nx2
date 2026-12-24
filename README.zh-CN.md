@@ -8,9 +8,25 @@
 
 ---
 
+## 三端说明：PC 端、安卓手机端、OpenWrt 路由器端（v2.1.0）
+
+本**主项目仓库**只包含**两个**实现；**OpenWrt 路由器端是独立的 fork 项目，不在本仓库中**：
+
+| 运行端 | 在本仓库的位置 | 运行方式 | 要求 |
+|---|---|---|---|
+| **PC 端** | `server/`、`dns/`、`tools/`、`spec/`、`start-*.ps1` | PC 上运行 Python 服务器 + 严格 90DNS；手机或电脑浏览器打开面板 | Windows + Python 3.11；管理员运行一次防火墙脚本；Switch DNS 填 **PC IP** |
+| **安卓手机端** | [`android/`](android/README.md) | 原生 Kotlin 应用，手机本身就是完整服务器 | **必须 Root**（Magisk / KernelSU / SuperSU）；Switch DNS 填 **手机 IP** |
+| **OpenWrt 路由器端** | ❌ 不在本仓库（独立 fork） | 路由器端移植，维护在单独的 fork 仓库 | 以该 fork 的 README 和 Release 为准 |
+
+- **v2.1.0 Release**：包含源代码归档 + [`android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk`](android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk)。APK 只是**安卓手机端**；PC 端直接运行本仓库的 Python 源码，不需要 APK。
+- **安卓界面**：默认 **English**，可在 **Settings → App language（设置 → 应用语言）** 切换 **简体中文**；内置数据面板同步切换。详见 [android/README.md](android/README.md)。
+- **三端完整对照与目录结构**：[PLATFORMS.md](PLATFORMS.md)。
+
+---
+
 ## 简介
 
-`zelda-notes-offline-nx2` 通过两个很小的 `exefs` 静态补丁，把《塞尔达传说：时之笛》(Switch 2, 1.1.1) 原生 Zelda Notes 使用的 NPLN 连接重定向到本机：
+`zelda-notes-offline-nx2` 通过两个很小的 `exefs` 静态补丁，把《塞尔达传说：时之笛》(Switch 2, 1.1.1) 原生 Zelda Notes 使用的 NPLN 连接重定向到本机。以下介绍的是 **PC 端**实现；**安卓手机端**见 [`android/`](android/README.md)，**OpenWrt 路由器端**在独立 fork 中维护：
 
 - 游戏里的 Zelda Notes 用 gRPC(h2c) 连 `porter.local:6677`，协议由本项目的 Python 服务器在本地实现；
 - 主机 DNS 手动指向本机，项目自带严格 90DNS：除了系统连接测试域名和 `porter.local`，其它域名一律 `NXDOMAIN`；
@@ -31,6 +47,18 @@ PC
         └─ SQLite  server/data/zelda_notes.db
 手机浏览器   http://<PC-IP>:6678/   （和 PC 同一局域网）
 ```
+
+### 安卓手机端（在本仓库中）
+
+[`android/`](android/README.md) 是面向手机本身的原生 Kotlin 完整移植：强制 Root 校验的前台服务、gRPC(h2c)（OkHttp 传输）、HTTP 面板、严格 90DNS、SQLite 持久化、iptables 53/80 重定向，以及 6 步启动进度界面。不需要 PC、不需要 Termux，也不需要 Python。界面默认 **English**，可在设置中切换为 **简体中文**。
+
+| 安卓 · 首页（English） | 安卓 · 设置 → 应用语言 | 安卓 · 运行中（简体中文） |
+|---|---|---|
+| <img src="android/docs/screenshots/home_running.png" width="210"> | <img src="android/docs/screenshots/settings.png" width="210"> | <img src="android/docs/screenshots/home_running_zh.png" width="210"> |
+
+- APK：[`android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk`](android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk)（GitHub Release 也提供下载）
+- 构建、使用、验证与限制：[android/README.md](android/README.md)
+- **OpenWrt 路由器端**：独立 fork 项目，**不在本仓库中** —— 见 [PLATFORMS.md](PLATFORMS.md)。
 
 ## 截图
 

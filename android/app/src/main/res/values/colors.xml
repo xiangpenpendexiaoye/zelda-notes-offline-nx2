@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FAEFF9</color>
+    <color name="forest_deep">#173323</color>
+    <color name="forest">#2F5D3A</color>
+    <color name="forest_mid">#4F7D46</color>
+    <color name="leaf">#7FA651</color>
+    <color name="gold">#C79A4B</color>
+    <color name="gold_light">#E8C783</color>
+    <color name="gold_pale">#F4E4BF</color>
+    <color name="cream_bg">#F6F0E2</color>
+    <color name="card">#FFFCF5</color>
+    <color name="parchment">#F1E7D2</color>
+    <color name="ink">#2A241C</color>
+    <color name="ink_soft">#6F6354</color>
+    <color name="ink_faint">#9B917F</color>
+    <color name="line">#E8DECA</color>
+    <color name="danger">#B4543E</color>
+    <color name="danger_bg">#FBEBE5</color>
+    <color name="success_bg">#EAF2E2</color>
+    <color name="success_ink">#2F5D3A</color>
+    <color name="amber_bg">#FAF0D8</color>
+</resources>

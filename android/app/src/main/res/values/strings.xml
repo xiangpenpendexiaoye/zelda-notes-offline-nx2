@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZeldaNotesOffline</string>
+    <string name="channel_server_name">Offline server status</string>
+    <string name="channel_server_desc">Shows startup progress and the running state of the local Zelda Notes server.</string>
+</resources>

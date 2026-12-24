@@ -8,9 +8,25 @@
 
 ---
 
+## Platforms — PC, Android phone, OpenWrt router (v2.1.0)
+
+This **main repository** ships **two** implementations. The **OpenWrt router** version is a **separate fork project and is not part of this repository**:
+
+| Platform | Where in this repo | How it runs | Requirements |
+|---|---|---|---|
+| **PC / desktop** | `server/`, `dns/`, `tools/`, `spec/`, `start-*.ps1` | Python server + strict 90DNS on a PC; any phone/PC browser opens the panel | Windows + Python 3.11; administrator/firewall once; Switch DNS = **PC IP** |
+| **Android phone** | [`android/`](android/README.md) | Native Kotlin app; phone is the whole server | **Root required** (Magisk / KernelSU / SuperSU); Switch DNS = **phone IP** |
+| **OpenWrt router** | ❌ not in this repo (separate fork) | Router-side port maintained in its own fork repository | See that fork's README and releases |
+
+- **v2.1.0 release**: source code archive + [`android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk`](android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk). The APK is the **Android phone** app only; the PC version runs from the Python source in this repository.
+- **Android UI**: default **English**, switchable to **简体中文** in **Settings → App language**; built-in panel follows the same setting. See [android/README.md](android/README.md).
+- **Full three-platform matrix and directory layout**: [PLATFORMS.md](PLATFORMS.md).
+
+---
+
 ## Overview
 
-`zelda-notes-offline-nx2` is an unofficial local server and responsive phone web UI for **The Legend of Zelda: Ocarina of Time (Nintendo Switch 2)**'s built-in Zelda Notes. Two small static `exefs` patches redirect the game's NPLN traffic to a PC on your LAN:
+`zelda-notes-offline-nx2` is an unofficial local server and responsive phone web UI for **The Legend of Zelda: Ocarina of Time (Nintendo Switch 2)**'s built-in Zelda Notes. The description below covers the **PC / desktop** implementation; the **Android phone** app is in [`android/`](android/README.md) and the **OpenWrt router** port is a separate fork. Two small static `exefs` patches redirect the game's NPLN traffic to a PC on your LAN:
 
 - The game's Zelda Notes gRPC(h2c) client connects to `porter.local:6677`; the protocol is implemented by `server/zelda_notes_server.py`;
 - The console's DNS is set manually to the PC. A bundled strict 90DNS answers only the console connection-test domains and `porter.local`; everything else is `NXDOMAIN`;
@@ -31,6 +47,18 @@ PC
         └─ SQLite  server/data/zelda_notes.db
 Phone browser   http://<PC-IP>:6678/   (same LAN)
 ```
+
+### Android phone app (in this repository)
+
+[`android/`](android/README.md) is a complete native Kotlin port for the phone itself: a root-verified foreground service, gRPC(h2c) over OkHttp, HTTP panel, strict 90DNS, SQLite persistence, iptables 53/80 redirect, and a 6-step startup progress UI. It needs no PC, no Termux, and no Python. The UI defaults to **English** and can be switched to **简体中文** in Settings.
+
+| Android · Home (English) | Android · Settings → App language | Android · Running (简体中文) |
+|---|---|---|
+| <img src="android/docs/screenshots/home_running.png" width="210"> | <img src="android/docs/screenshots/settings.png" width="210"> | <img src="android/docs/screenshots/home_running_zh.png" width="210"> |
+
+- APK: [`android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk`](android/dist/ZeldaNotesOffline-v2.1.0-universal-root.apk) (also attached to GitHub Releases)
+- Build, use, verification and limitations: [android/README.md](android/README.md)
+- **OpenWrt router**: separate fork project, **not in this repository** — see [PLATFORMS.md](PLATFORMS.md).
 
 ## Screenshots
 

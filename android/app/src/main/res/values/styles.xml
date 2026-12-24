@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ZeldaNotes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream_bg</item>
+        <item name="android:colorAccent">@color/forest</item>
+        <item name="android:colorPrimary">@color/forest_deep</item>
+        <item name="android:colorPrimaryDark">@color/forest_deep</item>
+        <item name="android:statusBarColor">@color/forest_deep</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Theme.ZeldaNotes.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/forest</item>
+    </style>
+</resources>
